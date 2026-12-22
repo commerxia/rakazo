@@ -95,11 +95,19 @@ export type EmailLocaleOf = (
   headers?: Headers | null,
 ) => Promise<string>;
 
+/** JEFA fork: the product name emails use; the catalogs are written with "Rakazo". */
+let emailProductName = "Rakazo";
+export function setEmailProductName(name: string | undefined): void {
+  emailProductName = name?.trim() || "Rakazo";
+}
+
 /** Translates email copy into `locale`, filling `{name}` placeholders. */
 export function emailText(locale: string) {
   const catalog = CATALOGS[locale];
-  return (text: string, values?: Record<string, string | number>) =>
-    translate(catalog, text, values);
+  return (text: string, values?: Record<string, string | number>) => {
+    const out = translate(catalog, text, values);
+    return emailProductName === "Rakazo" ? out : out.replaceAll("Rakazo", emailProductName);
+  };
 }
 
 export function greeting(say: ReturnType<typeof emailText>, name: string): string {

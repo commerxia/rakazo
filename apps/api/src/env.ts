@@ -162,6 +162,10 @@ export interface AppEnv extends MessagingEnvironmentValues {
   composioApiKey: string | undefined;
   /** Optional integrations.sh-compatible catalog base URL. */
   integrationsCatalogUrl: string | undefined;
+  /** JEFA fork: product name shown by the auth layer and emails (RAKAZO_PRODUCT_NAME). */
+  productName: string | undefined;
+  /** JEFA fork: plugin sources (GitHub URLs) installed for every person on first login (RAKAZO_DEFAULT_PLUGINS). */
+  defaultPlugins: string[];
   pluginShareCardsUrl: string | undefined;
   pipedreamClientId: string | undefined;
   pipedreamClientSecret: string | undefined;
@@ -468,6 +472,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     },
     composioApiKey: source.COMPOSIO_API_KEY,
     integrationsCatalogUrl: optional(source.INTEGRATIONS_CATALOG_URL),
+    productName: optional(source.RAKAZO_PRODUCT_NAME),
+    defaultPlugins: (source.RAKAZO_DEFAULT_PLUGINS ?? "").split(",").map((entry) => entry.trim()).filter(Boolean),
     pluginShareCardsUrl: optional(source.PLUGIN_SHARE_CARDS_URL),
     pipedreamClientId: optional(source.PIPEDREAM_CLIENT_ID),
     pipedreamClientSecret: optional(source.PIPEDREAM_CLIENT_SECRET),

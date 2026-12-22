@@ -55,8 +55,27 @@ async function loadCatalog(locale: UiLocale): Promise<CatalogMessages> {
   return messages;
 }
 
+/** JEFA fork: the server names the product in a meta tag; the catalogs say "Rakazo" everywhere. */
+function productName(): string | null {
+  if (typeof document === "undefined") return null;
+  const name = document.querySelector('meta[name="rakazo-product-name"]')?.getAttribute("content")?.trim();
+  return name && name !== "Rakazo" ? name : null;
+}
+
+function renameProduct(value: unknown, name: string): unknown {
+  if (typeof value === "string") return value.includes("Rakazo") ? value.replaceAll("Rakazo", name) : value;
+  if (Array.isArray(value)) return value.map((item) => renameProduct(item, name));
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) out[key] = renameProduct(item, name);
+    return out;
+  }
+  return value;
+}
+
 function activateLoaded(locale: UiLocale, messages: CatalogMessages): UiLocale {
-  i18n.load(locale, messages);
+  const name = productName();
+  i18n.load(locale, name ? (renameProduct(messages, name) as CatalogMessages) : messages);
   i18n.activate(locale);
   activeLocale = locale;
   applyUiDirection(locale);

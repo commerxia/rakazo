@@ -34,3 +34,42 @@ export function indexPageMiddleware(outDir: string, rewrite: (html: string) => s
     res.end(req.method === "HEAD" ? undefined : html);
   };
 }
+
+/** JEFA fork: the product name people see (tab title, share cards, home-screen name, catalogs), from RAKAZO_PRODUCT_NAME. */
+export const PRODUCT_NAME_META = "rakazo-product-name";
+
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+export function withProductName(html: string, name: string): string {
+  const escaped = escapeAttr(name.trim());
+  if (!escaped) return html;
+  return html
+    .replace(/<title>Rakazo<\/title>/, `<title>${escaped}</title>`)
+    .replace(/content="([^"]*)"/g, (match, value: string) =>
+      value.includes("Rakazo") ? `content="${value.replaceAll("Rakazo", escaped)}"` : match,
+    )
+    .replace("</head>", `  <meta name="${PRODUCT_NAME_META}" content="${escaped}" />\n  </head>`);
+}
+
+/** Serves the built web manifest with the product name applied, so the home-screen icon carries it. */
+export function manifestMiddleware(outDir: string, name: string) {
+  let body: string | null = null;
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (req.url?.split("?", 1)[0] !== "/site.webmanifest") return next();
+    if (body === null) {
+      try {
+        const manifest = JSON.parse(readFileSync(path.join(outDir, "site.webmanifest"), "utf8"));
+        manifest.name = name;
+        manifest.short_name = name;
+        body = JSON.stringify(manifest, null, 2);
+      } catch {
+        return next();
+      }
+    }
+    res.setHeader("content-type", "application/manifest+json; charset=utf-8");
+    res.setHeader("cache-control", "no-cache");
+    res.end(req.method === "HEAD" ? undefined : body);
+  };
+}
