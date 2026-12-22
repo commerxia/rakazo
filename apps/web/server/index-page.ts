@@ -39,6 +39,7 @@ export function indexPageMiddleware(outDir: string, rewrite: (html: string) => s
 export const PRODUCT_NAME_META = "rakazo-product-name";
 /** JEFA: UI switches the operator sets on the server, read by the client from one meta tag. */
 export const UI_FLAGS_META = "rakazo-ui-flags";
+export const RATE_PROMPT_META = "rakazo-rate-prompt-url";
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -67,6 +68,12 @@ export function withUiFlags(html: string, flags: readonly string[]): string {
     "</head>",
     `  <meta name="${UI_FLAGS_META}" content="${value}" />\n  </head>`,
   );
+}
+
+export function withRatePromptUrl(html: string, url: string): string {
+  const value = escapeAttr(url.trim());
+  if (!/^https:\/\//.test(value)) return html;
+  return html.replace("</head>", `  <meta name="${RATE_PROMPT_META}" content="${value}" />\n  </head>`);
 }
 
 /** Serves the built web manifest with the product name applied, so the home-screen icon carries it. */

@@ -6,6 +6,19 @@ import { Star } from "lucide-react";
 export const STAR_PROMPT_SENT_KEY = "rakazo.githubStarPrompt.sent";
 export const STAR_PROMPT_DISMISSED_KEY = "rakazo.githubStarPrompt.dismissed";
 const REPOSITORY_URL = "https://github.com/elie222/rakazo";
+
+/**
+ * JEFA: a managed deployment points the prompt at its own review or feedback page through the
+ * `rakazo-rate-prompt-url` meta tag the web server injects; without one, and when the product is
+ * renamed, the GitHub ask is hidden.
+ */
+function ratePrompt(): { url: string; external: boolean } | null {
+  if (typeof document === "undefined") return { url: REPOSITORY_URL, external: false };
+  const url = document.querySelector('meta[name="rakazo-rate-prompt-url"]')?.getAttribute("content")?.trim();
+  if (url) return { url, external: true };
+  const renamed = document.querySelector('meta[name="rakazo-product-name"]')?.getAttribute("content")?.trim();
+  return renamed ? null : { url: REPOSITORY_URL, external: false };
+}
 const MESSAGES_BEFORE_ASKING = 5;
 const TOAST_ID = "github-star-prompt";
 
@@ -20,6 +33,8 @@ function dismiss() {
 /** Counts a sent message and, after five, asks once for a GitHub star until dismissed. */
 export function recordMessageSent(): void {
   if (shownThisSession) return;
+  const target = ratePrompt();
+  if (!target) return;
   try {
     if (localStorage.getItem(STAR_PROMPT_DISMISSED_KEY) !== null) return;
     const sent = (Number(localStorage.getItem(STAR_PROMPT_SENT_KEY)) || 0) + 1;
@@ -30,7 +45,7 @@ export function recordMessageSent(): void {
     return;
   }
   shownThisSession = true;
-  toast.custom(() => <GitHubStarPrompt />, {
+  toast.custom(() => <GitHubStarPrompt target={target} />, {
     id: TOAST_ID,
     // The default bottom-right corner covers the composer.
     position: "top-right",
@@ -43,8 +58,9 @@ export function resetStarPromptSessionForTests() {
   shownThisSession = false;
 }
 
-function GitHubStarPrompt() {
+function GitHubStarPrompt({ target }: { target: { url: string; external: boolean } }) {
   const { t } = useLingui();
+  const label = target.external ? t`Leave a review` : t`Star on GitHub`;
   // Every close path saves the dismissal, so the prompt never returns.
   const close = () => {
     dismiss();
@@ -52,7 +68,7 @@ function GitHubStarPrompt() {
   };
   return (
     <aside
-      aria-label={t`Star on GitHub`}
+      aria-label={label}
       className="w-full rounded-xl border border-warning bg-popover p-3 text-popover-foreground shadow-lg"
     >
       <p className="flex items-center gap-2 text-body font-medium">
@@ -65,12 +81,12 @@ function GitHubStarPrompt() {
         </Button>
         <a
           className={buttonVariants()}
-          href={REPOSITORY_URL}
+          href={target.url}
           target="_blank"
           rel="noreferrer"
           onClick={close}
         >
-          <Trans>Star on GitHub</Trans>
+          {label}
         </a>
       </FormActions>
     </aside>
