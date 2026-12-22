@@ -7,6 +7,7 @@ import {
 } from "@rakazo/contracts";
 import { assertThreadVisible } from "@rakazo/db";
 import { previewPluginInstall } from "@rakazo/adapters";
+import { getLogger } from "@rakazo/logging";
 import { ensureFirstBot } from "../account/first-bot.js";
 import { assertMcpRemoteEndpoint } from "../integrations/mcp-servers.js";
 import { installPlugin } from "../integrations/plugin-installs.js";
@@ -58,7 +59,10 @@ export function onboardingRoutes(ctx: RouterContext) {
       } catch (error) {
         // Already installed (CONFLICT) or unreachable: onboarding goes on; the person can add it by hand.
         if (!(error instanceof ORPCError && error.code === "CONFLICT")) {
-          deps.log?.warn?.("onboarding.default_plugin_failed", { source, "error.message": String((error as Error)?.message ?? error) });
+          getLogger().warn("onboarding.default_plugin_failed", {
+            source,
+            "error.message": error instanceof Error ? error.message : String(error),
+          });
         }
       }
     }
