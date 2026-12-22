@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { hideModelSettings } from "../../../lib/ui-flags";
 import type {
   Bot,
   BotAvatarSet,
@@ -741,6 +742,7 @@ export function BotSettings({
           {/* Stays mounted so an instructions or description draft survives folding it away. */}
           <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-2">
             <SettingsCard>
+              {hideModelSettings() ? null : (
               <ModelRow
                 ids={ids}
                 containerRef={modelRef}
@@ -762,6 +764,7 @@ export function BotSettings({
                 }
                 disabled={saving || !canEdit}
               />
+              )}
               <SwitchRow
                 id={`${ids}-notify-finish`}
                 label={<Trans>Notifications</Trans>}

@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { hideModelSettings } from "../../../lib/ui-flags";
 import type {
   AgentSkillCatalogEntry,
   Bot,
@@ -190,7 +191,7 @@ export function ChatComposerArea({
         enterToSend={enterToSend}
         sendColors={sendColors}
         modelPicker={
-          modelPicker && active && !inGroup && !point && !lockedModel ? (
+          modelPicker && active && !inGroup && !point && !lockedModel && !hideModelSettings() ? (
             <ErrorBoundary
               fallback={
                 <Button

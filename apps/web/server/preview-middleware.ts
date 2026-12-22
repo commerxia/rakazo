@@ -33,7 +33,14 @@ import {
 import { resolveScreenProxySecret } from "@rakazo/core/node/secrets-guard";
 import type { Logger } from "@rakazo/logging";
 import { ASSET_ARCHIVE_DIR, archiveAssets } from "./asset-archive.js";
-import { indexPageMiddleware, manifestMiddleware, publicOrigin, withAbsoluteSocialImage, withProductName } from "./index-page.js";
+import {
+  indexPageMiddleware,
+  manifestMiddleware,
+  publicOrigin,
+  withAbsoluteSocialImage,
+  withProductName,
+  withUiFlags,
+} from "./index-page.js";
 import { instanceThemeMiddleware, withInstanceThemeLink } from "./instance-theme.js";
 import { missingAssetMiddleware } from "./missing-asset.js";
 import {
@@ -539,6 +546,10 @@ export function webServerSettings(read: (name: string) => string | undefined, lo
     log,
     // JEFA fork: optional product name; unset keeps the stock page byte for byte.
     productName: read("RAKAZO_PRODUCT_NAME")?.trim() || undefined,
+    // JEFA: members of a managed deployment do not pick models or thinking levels.
+    uiFlags: /^(true|1|yes|on)$/i.test(read("RAKAZO_HIDE_MODEL_SETTINGS")?.trim() ?? "")
+      ? (["hide-model-settings"] as const)
+      : ([] as readonly string[]),
     api: read("API_PROXY_TARGET") ?? "http://127.0.0.1:3100",
     allowedHosts: [
       read("RAKAZO_HOST") ?? "localhost",
@@ -631,13 +642,14 @@ export function attachPreviewMiddleware(
   }
   attachNovncProxy(server, settings);
   return () => {
-    const { instanceTheme, publicOrigin, productName } = settings;
-    if (!instanceTheme && !publicOrigin && !productName) return;
+    const { instanceTheme, publicOrigin, productName, uiFlags } = settings;
+    if (!instanceTheme && !publicOrigin && !productName && uiFlags.length === 0) return;
     middlewares.use(
       indexPageMiddleware(site.outDir, (html) => {
         // Without RAKAZO_THEME the page never links the theme, so the default deploy is unchanged.
         const themed = instanceTheme ? withInstanceThemeLink(html) : html;
-        const named = productName ? withProductName(themed, productName) : themed;
+        const titled = productName ? withProductName(themed, productName) : themed;
+        const named = uiFlags.length ? withUiFlags(titled, uiFlags) : titled;
         return publicOrigin ? withAbsoluteSocialImage(named, publicOrigin) : named;
       }),
     );
