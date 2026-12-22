@@ -11,6 +11,12 @@ import {
   TRANSCRIPT_ID,
   webhookSecret,
 } from "../providers/meeting/recall/recall-meeting-emulator.test-support.js";
+import { VexaMeetingProvider } from "../providers/meeting/vexa/vexa-meeting.js";
+import {
+  VEXA_API_KEY,
+  VEXA_ORIGIN,
+  VexaEmulator,
+} from "../providers/meeting/vexa/vexa-meeting-emulator.test-support.js";
 import { parseMeetingUrl } from "./meeting-link.js";
 import { configuredMeetingMedia } from "./meeting-media-grant.js";
 import { configuredMeetingSpaces } from "./meeting-provider.js";
@@ -45,10 +51,21 @@ it("enables all Spaces only when the operator explicitly asks for them", () => {
   );
 });
 
-describe.each<{ name: string; create(): MeetingProvider }>([
-  { name: "meeting emulator", create: () => new MeetingEmulator() },
-  { name: "Recall HTTP adapter", create: () => real() },
-])("$name conformance", ({ create }) => {
+function vexa(emulator = new VexaEmulator()) {
+  return new VexaMeetingProvider({
+    origin: VEXA_ORIGIN,
+    apiKey: VEXA_API_KEY,
+    webhookSecret: "fake-vexa-webhook-secret",
+    fetch: emulator.fetch,
+  });
+}
+
+describe.each<{ name: string; create(): MeetingProvider; attendees: boolean }>([
+  { name: "meeting emulator", create: () => new MeetingEmulator(), attendees: true },
+  { name: "Recall HTTP adapter", create: () => real(), attendees: true },
+  // Vexa reports speakers only, so it names nobody who stayed silent.
+  { name: "Vexa HTTP adapter", create: () => vexa(), attendees: false },
+])("$name conformance", ({ create, attendees }) => {
   it("dispatches, correlates, and removes a meet session", async () => {
     const provider = create();
     expect(provider.describe().capabilities.platforms).toContain(input.platform);
@@ -60,18 +77,21 @@ describe.each<{ name: string; create(): MeetingProvider }>([
     await provider.leave(joined.externalId, signal);
   });
 
-  it("names who attended, someone who never spoke included, and leaves out the bot", async () => {
-    const provider = create();
-    expect(provider.describe().capabilities.attendees).toBe(true);
-    const { attendees, complete } = (await provider.downloadAttendees!(RECORDING_ID, signal, {
-      selfName: input.botName,
-    }))!;
-    expect(complete).toBe(true);
-    expect(attendees.map(({ name }) => name)).toEqual(["Alex Rivera", "Sam Chen", "Jordan Lee"]);
-    expect(attendees.find(({ name }) => name === "Jordan Lee")?.intervals).toEqual([
-      { joinedMs: 312_000, leftMs: 1_140_000 },
-    ]);
-  });
+  it.skipIf(!attendees)(
+    "names who attended, someone who never spoke included, and leaves out the bot",
+    async () => {
+      const provider = create();
+      expect(provider.describe().capabilities.attendees).toBe(true);
+      const { attendees, complete } = (await provider.downloadAttendees!(RECORDING_ID, signal, {
+        selfName: input.botName,
+      }))!;
+      expect(complete).toBe(true);
+      expect(attendees.map(({ name }) => name)).toEqual(["Alex Rivera", "Sam Chen", "Jordan Lee"]);
+      expect(attendees.find(({ name }) => name === "Jordan Lee")?.intervals).toEqual([
+        { joinedMs: 312_000, leftMs: 1_140_000 },
+      ]);
+    },
+  );
 });
 
 describe("Recall transcripts and delivery over the wire emulator", () => {

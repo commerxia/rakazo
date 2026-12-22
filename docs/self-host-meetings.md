@@ -12,14 +12,14 @@ If **Meetings** only shows **Record in-person meeting**, check the meeting provi
 2. Add a status webhook at `https://api.example.com/api/meetings/events`, replacing the example origin with your [public API origin](./self-host-webhooks.md). Subscribe to bot lifecycle events, `recording.done`, `recording.failed`, `transcript.done` and `transcript.failed`. Copy the signing secret.
 3. Set the following variables on both the API and worker. For Compose, edit the deployment’s `.env` file. Keep the key and signing secret out of chat.
 
-| Setting                     | Value                                                                            |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `MEETING_PROVIDER`          | Use `recall` for Recall.ai. Leave empty to disable new joins.                    |
-| `MEETING_API_KEY`           | API credential from the provider workspace.                                      |
-| `MEETING_REGION`            | Workspace's region.                                                              |
-| `MEETING_WEBHOOK_SECRET`    | Signing secret for the workspace's status webhooks.                              |
-| `MEETING_WEBHOOK_SIGNATURE` | `webhook` by default. Set `svix` for older workspaces that use endpoint secrets. |
-| `MEETING_SPACE_IDS`         | Use `*` for every Space or list Space IDs. Leave empty for no access.            |
+| Setting                     | Value                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `MEETING_PROVIDER`          | Use `recall` for Recall.ai or `vexa` for a self-hosted Vexa server (below). Leave empty to disable new joins. |
+| `MEETING_API_KEY`           | API credential from the provider workspace.                                                                   |
+| `MEETING_REGION`            | Workspace's region.                                                                                           |
+| `MEETING_WEBHOOK_SECRET`    | Signing secret for the workspace's status webhooks.                                                           |
+| `MEETING_WEBHOOK_SIGNATURE` | `webhook` by default. Set `svix` for older workspaces that use endpoint secrets.                              |
+| `MEETING_SPACE_IDS`         | Use `*` for every Space or list Space IDs. Leave empty for no access.                                         |
 
 Separate Space IDs with commas. App-wide access includes Spaces created after deployment.
 
@@ -28,6 +28,23 @@ Recreate the API and worker with the updated environment (for Compose, run `dock
 Each Space can use or reserve up to 20 meetings per UTC day. A meeting can record for up to two hours.
 
 The server configures audio-only capture and 24-hour provider retention. Once Rakazo imports the transcript it requests removal of the provider copy of the recording. Rakazo stores the transcript under the Space's content-encryption policy.
+
+### Vexa (self-hosted)
+
+[Vexa](https://github.com/Vexa-ai/vexa) runs the meeting bot and transcription on your own server. Rakazo supports Google Meet links with it; Zoom and Teams joins need Recall.ai. Configure speech-to-text on the Vexa account whose API key you use, since Vexa refuses a bot without it.
+
+Set these on both the API and worker, alongside `MEETING_SPACE_IDS`:
+
+| Setting                            | Value                                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `MEETING_PROVIDER`                 | `vexa`                                                                                   |
+| `MEETING_VEXA_URL`                 | The server's HTTPS origin, such as `https://vexa.example.com`.                           |
+| `MEETING_API_KEY`                  | A Vexa user API key (`X-API-Key`).                                                       |
+| `MEETING_VEXA_LANGUAGE`            | Optional transcription language code, such as `es`. Vexa detects it when empty.          |
+| `MEETING_VEXA_DELETE_AFTER_IMPORT` | Optional. `true` deletes the meeting from the Vexa server once its transcript is stored. |
+| `MEETING_WEBHOOK_SECRET`           | Optional. Vexa's webhook secret, if you point its webhooks at `/api/meetings/events`.    |
+
+`MEETING_REGION` and `MEETING_WEBHOOK_SIGNATURE` are not used. Webhooks are optional: Rakazo asks the Vexa server about the bot every four minutes while it is in the call, so the transcript is imported when someone presses **Leave meeting**, when that check sees the meeting end, or when the session expires. Calendar scheduling is not available with Vexa.
 
 ## Test without joining an external meeting
 

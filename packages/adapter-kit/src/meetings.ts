@@ -34,6 +34,11 @@ export interface MeetingProvider {
     offline?: boolean;
     /** It can say who was in the call, silent attendees included, through `downloadAttendees`. */
     attendees?: boolean;
+    /**
+     * It sends no status webhooks, so the service keeps calling `get` while the bot is in the
+     * call and treats a `processing` answer with a recording as the end of the meeting.
+     */
+    polls?: boolean;
   }>;
   join(input: MeetingJoinRequest, signal: AbortSignal): Promise<MeetingObservation>;
   find(sessionId: string, signal: AbortSignal): Promise<MeetingObservation | null>;

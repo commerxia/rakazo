@@ -602,8 +602,11 @@ export class MeetingService {
   }
 
   private async reconcile(row: Session, signal: AbortSignal) {
-    if (!row.externalId || ["joined", "ready", "ended"].includes(row.status)) return;
+    if (!row.externalId || ["ready", "ended"].includes(row.status)) return;
     const provider = this.provider();
+    // A provider that sends status webhooks reports the end of the call itself. A polling
+    // provider is asked while the bot is in the call, so the end is noticed without a webhook.
+    if (row.status === "joined" && !provider.describe().capabilities.polls) return;
     const current = await provider.get(row.externalId, signal);
     if (!current) {
       await this.finish(row, "ended");
@@ -717,10 +720,16 @@ export class MeetingService {
             data: { externalId: event.externalId, meetingUrl: null, ...next.data },
           });
         }
+        // A polling provider is asked again for as long as the bot is in or on its way into
+        // the call; a webhook provider only until the join settles.
+        const polls = this.deps.provider?.describe().capabilities.polls === true;
+        const inCall =
+          event.status === "joining" || event.status === "waiting" || event.status === "joined";
         if (
           (!row.externalId &&
             (!event.status || event.status === "joining" || event.status === "waiting")) ||
-          (!row.closedAt && event.status === "processing" && !event.recordingId)
+          (!row.closedAt && event.status === "processing" && !event.recordingId) ||
+          (polls && !row.closedAt && inCall)
         ) {
           const wait = event.status === "processing" ? 2 * MINUTE : 4 * MINUTE;
           await jobs.enqueueIn(tx, workJob(id, "reconcile", new Date(Date.now() + wait)));
