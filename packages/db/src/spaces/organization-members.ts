@@ -762,9 +762,11 @@ export async function addOrganizationMember(
   `;
   const existingCount = memberships.length;
   // Hold the selected rows through insertion so a pause or deletion cannot overtake the join.
+  // JEFA: the UI never flags a default Space (setSpaceEnrollment refuses it), but an operator
+  // may flag one in the database so a small agency lands in its owner's workspace.
   const managed = await tx.$queryRaw<Array<{ id: string }>>`
     SELECT s.id FROM spaces s
-    WHERE s."organizationId" = ${organizationId} AND NOT s."isDefault"
+    WHERE s."organizationId" = ${organizationId}
       AND s."deletingAt" IS NULL AND s."pausedAt" IS NULL AND s."enrollOrganizationMembers"
       AND NOT EXISTS (
         SELECT 1 FROM space_members m WHERE m."spaceId" = s.id AND m."userId" = ${input.userId}
