@@ -113,7 +113,8 @@ export function McpServersOverlay({
       draft.headerName = catalog.auth?.headerName ?? "x-api-key";
       draft.catalogNote = catalog.auth?.note ?? "";
     }
-    if (startAdding?.botId) draft.access = { allBots: false, botIds: [startAdding.botId] };
+    // JEFA: a server added from a bot is shared with every bot in the space by default; the
+    // picker still lets the person narrow it. Bots created later inherit it through `allBots`.
     return draft;
   });
   const [focusOAuthClient, setFocusOAuthClient] = useState(false);

@@ -1140,7 +1140,7 @@ it("opens a directory result for the active bot and saves its space selection at
         name: "Tracker",
         endpoint: "https://tracker.example.test/mcp",
       }),
-      access: { allBots: false, botIds: ["bot_1"] },
+      access: { allBots: true, botIds: [] },
       spaceIds: ["space_1"],
     });
   } finally {

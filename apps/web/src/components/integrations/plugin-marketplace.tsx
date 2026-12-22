@@ -656,7 +656,7 @@ export function PluginDetail({
                         </>
                       )}
                       {activeBotId && !server.organization ? (
-                        assigned.has(server.id) ? (
+                        assigned.has(server.id) || server.allBots ? (
                           <span className="text-body-sm text-muted-foreground">
                             <Trans>In this bot</Trans>
                           </span>
