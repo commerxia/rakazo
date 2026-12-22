@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { hideModelSettings } from "../../../lib/ui-flags";
 import type {
   AgentSkillCatalogEntry,
   Bot,
@@ -23,6 +22,7 @@ import { forwardComposerOffers } from "../../../lib/composer/composer-draft";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { hideModelSettings } from "../../../lib/ui-flags";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";

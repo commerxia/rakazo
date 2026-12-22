@@ -1,5 +1,4 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { hideModelSettings } from "../../../lib/ui-flags";
 import type {
   Bot,
   BotAvatarSet,
@@ -36,6 +35,7 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { useMemberLimits } from "../../../lib/spaces/space-policy";
+import { hideModelSettings } from "../../../lib/ui-flags";
 import { ROUTINE_PREVIEW_COUNT, RoutineList } from "../../routines/RoutineList";
 import { PanelHeader } from "../panel-header";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
@@ -743,27 +743,27 @@ export function BotSettings({
           <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-2">
             <SettingsCard>
               {hideModelSettings() ? null : (
-              <ModelRow
-                ids={ids}
-                containerRef={modelRef}
-                locked={lockedModelLabel}
-                choices={modelChoices}
-                connectProviders={connectableCliProviders}
-                onConnectProvider={onConnectProvider}
-                value={shownKey}
-                onModelChange={(key) => {
-                  const picked = pickedModelKey(key);
-                  if (picked === undefined) return;
-                  setModelKey(picked);
-                  setThinkingLevel("");
-                }}
-                thinkingOptions={thinkingOptions}
-                thinkingLevel={(thinkingLevel || defaultThinkingLevel) as ThinkingLevel}
-                onThinkingLevelChange={(level) =>
-                  setThinkingLevel(savedThinkingLevel(level as ThinkingLevel) ?? "")
-                }
-                disabled={saving || !canEdit}
-              />
+                <ModelRow
+                  ids={ids}
+                  containerRef={modelRef}
+                  locked={lockedModelLabel}
+                  choices={modelChoices}
+                  connectProviders={connectableCliProviders}
+                  onConnectProvider={onConnectProvider}
+                  value={shownKey}
+                  onModelChange={(key) => {
+                    const picked = pickedModelKey(key);
+                    if (picked === undefined) return;
+                    setModelKey(picked);
+                    setThinkingLevel("");
+                  }}
+                  thinkingOptions={thinkingOptions}
+                  thinkingLevel={(thinkingLevel || defaultThinkingLevel) as ThinkingLevel}
+                  onThinkingLevelChange={(level) =>
+                    setThinkingLevel(savedThinkingLevel(level as ThinkingLevel) ?? "")
+                  }
+                  disabled={saving || !canEdit}
+                />
               )}
               <SwitchRow
                 id={`${ids}-notify-finish`}

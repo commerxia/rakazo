@@ -56,9 +56,17 @@ export function withProductName(html: string, name: string): string {
 }
 
 export function withUiFlags(html: string, flags: readonly string[]): string {
-  const value = escapeAttr(flags.map((flag) => flag.trim()).filter(Boolean).join(" "));
+  const value = escapeAttr(
+    flags
+      .map((flag) => flag.trim())
+      .filter(Boolean)
+      .join(" "),
+  );
   if (!value) return html;
-  return html.replace("</head>", `  <meta name="${UI_FLAGS_META}" content="${value}" />\n  </head>`);
+  return html.replace(
+    "</head>",
+    `  <meta name="${UI_FLAGS_META}" content="${value}" />\n  </head>`,
+  );
 }
 
 /** Serves the built web manifest with the product name applied, so the home-screen icon carries it. */

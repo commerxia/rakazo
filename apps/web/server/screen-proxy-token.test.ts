@@ -180,6 +180,8 @@ async function startProxy() {
     screenProxySecret: () => secret,
     performanceAssetDelayMs: 0,
     desktopStackToken: "",
+    productName: undefined,
+    uiFlags: [],
     instanceTheme: undefined,
     publicOrigin: undefined,
     imageTag: "edge",

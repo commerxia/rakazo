@@ -4,7 +4,8 @@
  */
 export function uiFlag(name: string): boolean {
   if (typeof document === "undefined") return false;
-  const flags = document.querySelector('meta[name="rakazo-ui-flags"]')?.getAttribute("content") ?? "";
+  const flags =
+    document.querySelector('meta[name="rakazo-ui-flags"]')?.getAttribute("content") ?? "";
   return flags.split(/\s+/).includes(name);
 }
 
