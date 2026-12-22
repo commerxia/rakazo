@@ -241,6 +241,8 @@ export interface RouterDeps {
     integrationsCatalogUrl?: string;
     pluginShareCardsUrl?: string;
     mcpAllowPrivateEndpoint?: boolean;
+    /** JEFA: plugin sources installed for a new member on their first bot. */
+    defaultPlugins?: string[];
     desktopHostChoiceEnabled?: boolean;
     computerSettingsEnabled?: boolean;
     browserSyncEnabled?: boolean;
@@ -335,6 +337,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     integrationsCatalogUrl: env.integrationsCatalogUrl,
     pluginShareCardsUrl: env.pluginShareCardsUrl,
     mcpAllowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+    defaultPlugins: env.defaultPlugins,
     desktopHostChoiceEnabled: Boolean(env.desktopStackToken),
     computerSettingsEnabled: env.computerSettingsEnabled,
     browserSyncEnabled: env.browserSyncEnabled,
