@@ -73,7 +73,10 @@ export function withUiFlags(html: string, flags: readonly string[]): string {
 export function withRatePromptUrl(html: string, url: string): string {
   const value = escapeAttr(url.trim());
   if (!/^https:\/\//.test(value)) return html;
-  return html.replace("</head>", `  <meta name="${RATE_PROMPT_META}" content="${value}" />\n  </head>`);
+  return html.replace(
+    "</head>",
+    `  <meta name="${RATE_PROMPT_META}" content="${value}" />\n  </head>`,
+  );
 }
 
 /** Serves the built web manifest with the product name applied, so the home-screen icon carries it. */

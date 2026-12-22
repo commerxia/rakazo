@@ -182,6 +182,7 @@ async function startProxy() {
     desktopStackToken: "",
     productName: undefined,
     uiFlags: [],
+      ratePromptUrl: undefined,
     instanceTheme: undefined,
     publicOrigin: undefined,
     imageTag: "edge",

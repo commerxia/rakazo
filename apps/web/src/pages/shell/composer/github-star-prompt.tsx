@@ -14,9 +14,15 @@ const REPOSITORY_URL = "https://github.com/elie222/rakazo";
  */
 function ratePrompt(): { url: string; external: boolean } | null {
   if (typeof document === "undefined") return { url: REPOSITORY_URL, external: false };
-  const url = document.querySelector('meta[name="rakazo-rate-prompt-url"]')?.getAttribute("content")?.trim();
+  const url = document
+    .querySelector('meta[name="rakazo-rate-prompt-url"]')
+    ?.getAttribute("content")
+    ?.trim();
   if (url) return { url, external: true };
-  const renamed = document.querySelector('meta[name="rakazo-product-name"]')?.getAttribute("content")?.trim();
+  const renamed = document
+    .querySelector('meta[name="rakazo-product-name"]')
+    ?.getAttribute("content")
+    ?.trim();
   return renamed ? null : { url: REPOSITORY_URL, external: false };
 }
 const MESSAGES_BEFORE_ASKING = 5;
