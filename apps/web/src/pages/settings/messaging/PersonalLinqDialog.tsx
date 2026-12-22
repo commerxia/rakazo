@@ -17,7 +17,7 @@ import {
   useCopyText,
 } from "@rakazo/ui-web";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useSave } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 
@@ -73,8 +73,15 @@ export function PersonalLinqDialog({
     failed: t`Couldn't save Linq connection`,
   });
 
+  // JEFA: the parent rebuilds `bots` on every refresh of the settings page, so the setup below
+  // must run only when the dialog opens or switches connection; otherwise each refresh cleared
+  // the typed values, blanked the webhook URL and prepared yet another connection.
+  const latest = useRef({ existing, bots, rpc, t });
+  latest.current = { existing, bots, rpc, t };
+  const existingId = existing?.id ?? null;
   useEffect(() => {
     if (!provider) return;
+    const { existing, bots, rpc, t } = latest.current;
     setBotId(existing?.botId ?? bots[0]?.id ?? "");
     setPhoneNumber(existing?.phoneNumber ?? "");
     setApiKey("");
@@ -97,7 +104,7 @@ export function PersonalLinqDialog({
     return () => {
       cancelled = true;
     };
-  }, [provider, existing, bots, rpc, t]);
+  }, [provider, existingId]);
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
