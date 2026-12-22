@@ -120,7 +120,7 @@ export function ToolActivityDisclosure({
           <span>
             <Plural value={toolCount} one="# tool" other="# tools" />
           </span>
-          {!live && duration ? <span>{duration}</span> : null}
+          {duration ? <span>{duration}</span> : null}
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent hiddenUntilFound>

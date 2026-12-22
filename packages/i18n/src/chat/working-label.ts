@@ -30,7 +30,11 @@ export function workingFallback(
     case "shell":
     case "user_computer_shell":
       return t`Last step · Command`;
-    default:
-      return t`Putting it together`;
+    default: {
+      // JEFA: name the connector step so a long run reads as progress, not as a stall.
+      const readable = step.label.trim().replace(/_/g, " ");
+      if (!readable) return t`Putting it together`;
+      return count > 1 ? t`${readable} · ${count}` : t`Last step · ${readable}`;
+    }
   }
 }
