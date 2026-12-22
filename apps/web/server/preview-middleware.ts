@@ -615,6 +615,8 @@ export function attachPreviewMiddleware(
   middlewares.use(missingAssetMiddleware(site.assetsDir, site.assetsUrl, archive));
   // Without RAKAZO_THEME the page never links the theme, so the default deploy is unchanged.
   if (settings.instanceTheme) middlewares.use(settings.instanceTheme);
+  // Before the static files, which would otherwise serve the stock manifest.
+  if (settings.productName) middlewares.use(manifestMiddleware(site.outDir, settings.productName));
   attachDesktopStackProbe(server, settings);
   const delayMs = settings.performanceAssetDelayMs;
   if (Number.isFinite(delayMs) && delayMs > 0) {
@@ -631,7 +633,6 @@ export function attachPreviewMiddleware(
   return () => {
     const { instanceTheme, publicOrigin, productName } = settings;
     if (!instanceTheme && !publicOrigin && !productName) return;
-    if (productName) middlewares.use(manifestMiddleware(site.outDir, productName));
     middlewares.use(
       indexPageMiddleware(site.outDir, (html) => {
         // Without RAKAZO_THEME the page never links the theme, so the default deploy is unchanged.
