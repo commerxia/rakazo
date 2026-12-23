@@ -270,7 +270,12 @@ export function filterValidMcpServerDtos(dtos: McpServer[]): McpServer[] {
 export const MCP_OAUTH_PENDING_MESSAGE = "Connect this server's account to check it.";
 
 /** Private server endpoints require explicit operator configuration. */
-export function mayUsePrivateEndpoint(deps: Pick<RouterDeps, "env">): boolean {
+type EndpointPolicyDeps = {
+  remoteConnectors?: RouterDeps["remoteConnectors"];
+  env: Pick<RouterDeps["env"], "mcpAllowPrivateEndpoint">;
+};
+
+export function mayUsePrivateEndpoint(deps: Pick<EndpointPolicyDeps, "env">): boolean {
   return deps.env.mcpAllowPrivateEndpoint === true;
 }
 
@@ -315,7 +320,7 @@ export async function assertMcpStdioCommand(
 
 export async function assertMcpRemoteEndpoint(
   endpoint: string | null | undefined,
-  deps: Pick<RouterDeps, "remoteConnectors" | "env">,
+  deps: EndpointPolicyDeps,
 ): Promise<void> {
   if (!endpoint) return;
   try {

@@ -6,11 +6,8 @@ import {
   signupSurveyPersonProperties,
 } from "@rakazo/contracts";
 import { assertThreadVisible } from "@rakazo/db";
-import { previewPluginInstall } from "@rakazo/adapters";
-import { getLogger } from "@rakazo/logging";
+import { installDefaultPlugins } from "../account/default-plugins.js";
 import { ensureFirstBot } from "../account/first-bot.js";
-import { assertMcpRemoteEndpoint } from "../integrations/mcp-servers.js";
-import { installPlugin } from "../integrations/plugin-installs.js";
 import {
   chooseFocus,
   dismissFocus,
@@ -29,43 +26,6 @@ export function onboardingRoutes(ctx: RouterContext) {
     createBot: repos.createBot,
     introduce: (actor: Actor, bot: Bot) => enqueueBotIntroRun(deps, actor, bot),
     promptFocus: (actor: Actor, botId: string) => promptFocus(onboardingDeps, actor, botId),
-  };
-  /**
-   * JEFA fork: `RAKAZO_DEFAULT_PLUGINS` lists plugin sources (public GitHub URLs) every person
-   * gets on first login, so the agency's connectors are there before the first bot speaks.
-   * Installs are per person and cover all of their spaces. Failures never block onboarding.
-   */
-  const installDefaultPlugins = async (actor: Actor, signal?: AbortSignal) => {
-    for (const source of deps.env.defaultPlugins ?? []) {
-      try {
-        const preview = await previewPluginInstall({
-          source,
-          signal,
-          fetcher: deps.pluginRepoFetcher,
-          previewOnly: true,
-        });
-        for (const server of preview.mcpServers) await assertMcpRemoteEndpoint(server.endpoint, deps);
-        await installPlugin(
-          {
-            prisma: deps.prisma,
-            secrets: deps.secrets,
-            fetcher: deps.pluginRepoFetcher,
-            assertEndpoint: (endpoint) => assertMcpRemoteEndpoint(endpoint, deps),
-          },
-          actor,
-          { source, name: preview.name, config: {}, pluginDigest: preview.digest },
-          signal,
-        );
-      } catch (error) {
-        // Already installed (CONFLICT) or unreachable: onboarding goes on; the person can add it by hand.
-        if (!(error instanceof ORPCError && error.code === "CONFLICT")) {
-          getLogger().warn("onboarding.default_plugin_failed", {
-            source,
-            "error.message": error instanceof Error ? error.message : String(error),
-          });
-        }
-      }
-    }
   };
   return {
     onboarding: {
@@ -113,7 +73,7 @@ export function onboardingRoutes(ctx: RouterContext) {
         ),
       ),
       firstBot: authed.onboarding.firstBot.handler(async ({ context }) => {
-        await installDefaultPlugins(context.actor, context.signal);
+        await installDefaultPlugins(deps, context.actor, context.signal);
         return ensureFirstBot(firstBotDeps, context.actor);
       }),
       start: authed.onboarding.start.handler(async ({ context, input }) => ({

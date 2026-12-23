@@ -452,10 +452,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     devices: userDevices ?? new UserDevices({ prisma, forwardSecret: userDeviceSecret }),
     publishSpaceChange: events.publishSpaceChange,
   };
+  const pluginFetcher = withListedServers(prisma, pluginRepoFetcher ?? fetchGitHubRepo);
   const directory = await scimDirectory(prisma, env);
   const mcpAuth = await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
-    enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
+    enrollMember: organizationEnrollment(env.enrollmentOrganizationId, {
+      prisma,
+      events,
+      billing,
+      secrets,
+      remoteConnectors,
+      pluginRepoFetcher: pluginFetcher,
+      env,
+    }),
     mcpOAuthPlugins: mcpAuth?.plugins,
     directoryProvisioning: Boolean(directory),
     apiKeyRequestsPerMinute: env.apiKeyRequestsPerMinute,
@@ -694,7 +703,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           },
     analytics,
     experiments,
-    pluginRepoFetcher: withListedServers(prisma, pluginRepoFetcher ?? fetchGitHubRepo),
+    pluginRepoFetcher: pluginFetcher,
     pluginMarketplace,
     pluginMarketplaceRead,
     cloudAgent,

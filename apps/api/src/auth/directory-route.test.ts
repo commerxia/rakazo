@@ -13,6 +13,8 @@ it.each([0, 30_000])(
         $contentEncryption: () => ({ ring: { encryptWrites: true, provider: { wrapTimeoutMs } } }),
       } as never,
       events: {} as never,
+      secrets: {} as never,
+      env: {},
     })!;
     const signIn = (userId: string) =>
       enroll({ userId, email: `${userId}@example.test`, source: "oidc" });

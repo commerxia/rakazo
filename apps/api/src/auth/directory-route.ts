@@ -6,12 +6,15 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   enrollOrganizationMember,
   recordAuditEventInTransaction,
+  runAsTenant,
   spaceCreationOptions,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import type { Hono } from "hono";
 import type { AccountStatusDeps } from "../account/account-status.js";
 import { settleDirectoryChange } from "../account/account-status.js";
+import type { DefaultPluginDeps } from "../account/default-plugins.js";
+import { installDefaultPlugins } from "../account/default-plugins.js";
 import type { AppEnv } from "../env.js";
 import { requestClientIp, withClientIp } from "../http/client-ip.js";
 import type { RouterDeps } from "../router.js";
@@ -74,8 +77,9 @@ export async function scimDirectory(
 
 export function organizationEnrollment(
   enrollmentOrganizationId: string | undefined,
-  { prisma, events, billing }: Pick<RouterDeps, "prisma" | "events" | "billing">,
+  deps: Pick<RouterDeps, "prisma" | "events" | "billing"> & DefaultPluginDeps,
 ): AuthEnv["enrollMember"] {
+  const { prisma, events, billing } = deps;
   if (!enrollmentOrganizationId) return undefined;
   // This hook serves one organization. Wait here before taking a pool connection while
   // a previous join wraps keys. The transaction lock still coordinates other API processes.
@@ -97,7 +101,25 @@ export function organizationEnrollment(
       });
       void events.publishOrganizationChange?.(enrollmentOrganizationId, [input.userId]);
       void bestEffort("seat count after enrollment", billing?.syncSeats(enrollmentOrganizationId));
+      // JEFA fork: the owner's connectors in a shared Space are theirs alone, so the newcomer
+      // gets the deployment's default plugins as their own. After the sign-in returns: the
+      // sources are fetched from GitHub, and a failure is logged, never shown at the door.
+      void bestEffort(
+        "default plugins after enrollment",
+        installDefaultPluginsInSpaces(deps, input, joined.enrolledSpaceIds),
+      );
     }
     return Boolean(joined);
   };
+}
+
+async function installDefaultPluginsInSpaces(
+  deps: DefaultPluginDeps,
+  person: { userId: string; email: string },
+  spaceIds: string[],
+) {
+  for (const spaceId of spaceIds) {
+    const actor = { ...person, spaceId, isDeploymentOwner: false };
+    await runAsTenant(actor, () => installDefaultPlugins(deps, actor));
+  }
 }
