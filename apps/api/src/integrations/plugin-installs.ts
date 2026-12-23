@@ -268,7 +268,9 @@ async function addServerRows(
         installId,
         inventoryOrganizationId,
         organizationId: install.organizationId,
-        ...(install.organizationId ? { allBots: true } : {}),
+        // JEFA: a plugin's servers serve every bot of the person who installed it, not only the
+        // organization's; a connector nobody assigned was the first thing enrolled members hit.
+        allBots: true,
         slug: `${plugin.name.slice(0, 48)}-${suffix}`,
         name: `${plugin.name}: ${server.name}`.slice(0, 120),
         description: `Installed from plugin ${plugin.name}`,
