@@ -101,7 +101,7 @@ export { homeDeletionEmail } from "./home-deletion-email.js";
 export { MOBILE_PASSKEY_SIGN_IN_PATH } from "./mobile-passkey.js";
 export { modelCreditEmail } from "./model-connection-email.js";
 export type { OidcConfig } from "./oidc.js";
-export { oidcAuthorizationParams } from "./oidc.js";
+export { oidcAuthorizationParams, oidcRequiredClaims } from "./oidc.js";
 export {
   organizationInvitationEmail,
   spaceInvitationEmail,
