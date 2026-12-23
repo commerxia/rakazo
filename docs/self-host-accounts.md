@@ -432,6 +432,15 @@ Turning someone off in Entra or Authentik ends their Rakazo access only through
 [SCIM](#directory-provisioning-scim): both providers can send it. Without SCIM, deactivate them
 with `account-status.js` as well. Signing out of Rakazo does not sign out of the provider.
 
+### Serve one tenant of a shared provider
+
+When the provider signs in people from many organizations but this server is for one of them,
+set `OIDC_REQUIRED_CLAIMS` to the ID-token claim and value that identifies it, for example
+`OIDC_REQUIRED_CLAIMS=jefa_agency_id=72ed231e-...`. Several values are joined with `|`, several
+claims with `,`. A sign-in whose token lacks the claim or carries another value is refused before
+any account or membership exists, which makes `OIDC_ALLOW_SIGNUP_BYPASS=true` safe to combine with
+[enrollment](#enroll-new-accounts-in-one-organization).
+
 ### Sign-in hints
 
 `OIDC_AUTHORIZATION_PARAMS` adds default parameters to every request that sends someone to the

@@ -21,6 +21,12 @@ export interface OidcConfig {
   emailVerifiedClaim?: string;
   /** Fixed parameters added to every authorization request, such as a domain hint. */
   authorizationParams?: Record<string, string>;
+  /**
+   * JEFA: ID-token claims a sign-in must carry, each with the values accepted. A missing or
+   * different value refuses the sign-in before an account exists, so one server serves one
+   * tenant of the identity provider even when the provider signs everyone in.
+   */
+  requiredClaims?: Record<string, string[]>;
 }
 
 /** Parameters the sign-in flow sets itself; a fixed value would break or weaken it. */
@@ -48,6 +54,42 @@ export function oidcAuthorizationParams(value: string | undefined): Record<strin
     params.set(name, param);
   }
   return Object.fromEntries(params);
+}
+
+/** Reads `claim=value|value,claim=value`; names and values are trimmed, an empty entry is an error. */
+export function oidcRequiredClaims(value: string | undefined): Record<string, string[]> | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  const claims: Record<string, string[]> = {};
+  for (const entry of text.split(",")) {
+    const [name, values] = entry.split("=", 2);
+    const key = name?.trim();
+    const accepted = (values ?? "")
+      .split("|")
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (!key || !accepted.length)
+      throw new Error("The required-claims setting lists entries like claim=value or claim=value|value");
+    claims[key] = [...new Set([...(claims[key] ?? []), ...accepted])];
+  }
+  return claims;
+}
+
+/** The refusal a sign-in gets when a required claim is missing or has another value. */
+export function oidcClaimRefusal(
+  profile: Record<string, unknown>,
+  required?: Record<string, string[]>,
+) {
+  for (const [claim, accepted] of Object.entries(required ?? {})) {
+    const value = profile[claim];
+    const values = Array.isArray(value) ? value : [value];
+    if (!values.some((item) => typeof item === "string" && accepted.includes(item)))
+      return new APIError("FORBIDDEN", {
+        code: "SSO_ACCOUNT_NOT_ALLOWED",
+        message: "This account is not part of the organization this server serves.",
+      });
+  }
+  return undefined;
 }
 
 /** Whether the ID token proved the profile email: boolean `true` or the string "true", any case. */
@@ -83,9 +125,11 @@ export function oidcDiscovery(config: OidcConfig) {
           return oidcAccountSubject(config.issuer, profile.sub);
         },
         requireIdTokenVerification: true,
-        mapProfileToUser: (profile) => ({
-          emailVerified: oidcEmailVerified(profile, config.emailVerifiedClaim),
-        }),
+        mapProfileToUser: (profile) => {
+          const refusal = oidcClaimRefusal(profile, config.requiredClaims);
+          if (refusal) throw refusal;
+          return { emailVerified: oidcEmailVerified(profile, config.emailVerifiedClaim) };
+        },
       },
     ],
   });

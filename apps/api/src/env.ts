@@ -27,7 +27,7 @@ import {
   workspaceSaveLimits,
 } from "@rakazo/adapters";
 import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
-import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, socialAuthFromFields } from "@rakazo/auth";
+import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, oidcRequiredClaims, socialAuthFromFields } from "@rakazo/auth";
 import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
 import {
   isPrivateNetworkHost,
@@ -343,6 +343,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
           allowSignupBypass: source.OIDC_ALLOW_SIGNUP_BYPASS === "true",
           emailVerifiedClaim: optional(source.OIDC_EMAIL_VERIFIED_CLAIM),
           authorizationParams: oidcAuthorizationParams(source.OIDC_AUTHORIZATION_PARAMS),
+          requiredClaims: oidcRequiredClaims(source.OIDC_REQUIRED_CLAIMS),
         }
       : undefined;
   const configuredSocial = socialAuthFromFields({
