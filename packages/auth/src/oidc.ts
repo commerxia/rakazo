@@ -57,7 +57,9 @@ export function oidcAuthorizationParams(value: string | undefined): Record<strin
 }
 
 /** Reads `claim=value|value,claim=value`; names and values are trimmed, an empty entry is an error. */
-export function oidcRequiredClaims(value: string | undefined): Record<string, string[]> | undefined {
+export function oidcRequiredClaims(
+  value: string | undefined,
+): Record<string, string[]> | undefined {
   const text = value?.trim();
   if (!text) return undefined;
   const claims: Record<string, string[]> = {};
@@ -69,7 +71,9 @@ export function oidcRequiredClaims(value: string | undefined): Record<string, st
       .map((item) => item.trim())
       .filter(Boolean);
     if (!key || !accepted.length)
-      throw new Error("The required-claims setting lists entries like claim=value or claim=value|value");
+      throw new Error(
+        "The required-claims setting lists entries like claim=value or claim=value|value",
+      );
     claims[key] = [...new Set([...(claims[key] ?? []), ...accepted])];
   }
   return claims;

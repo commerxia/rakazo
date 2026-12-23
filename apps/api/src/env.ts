@@ -27,7 +27,12 @@ import {
   workspaceSaveLimits,
 } from "@rakazo/adapters";
 import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
-import { API_KEY_RATE_LIMIT, oidcAuthorizationParams, oidcRequiredClaims, socialAuthFromFields } from "@rakazo/auth";
+import {
+  API_KEY_RATE_LIMIT,
+  oidcAuthorizationParams,
+  oidcRequiredClaims,
+  socialAuthFromFields,
+} from "@rakazo/auth";
 import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
 import {
   isPrivateNetworkHost,
@@ -474,7 +479,10 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     composioApiKey: source.COMPOSIO_API_KEY,
     integrationsCatalogUrl: optional(source.INTEGRATIONS_CATALOG_URL),
     productName: optional(source.RAKAZO_PRODUCT_NAME),
-    defaultPlugins: (source.RAKAZO_DEFAULT_PLUGINS ?? "").split(",").map((entry) => entry.trim()).filter(Boolean),
+    defaultPlugins: (source.RAKAZO_DEFAULT_PLUGINS ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean),
     pluginShareCardsUrl: optional(source.PLUGIN_SHARE_CARDS_URL),
     pipedreamClientId: optional(source.PIPEDREAM_CLIENT_ID),
     pipedreamClientSecret: optional(source.PIPEDREAM_CLIENT_SECRET),

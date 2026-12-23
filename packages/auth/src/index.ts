@@ -60,7 +60,13 @@ import { breachedPasswordCheck } from "./breached-password.js";
 import type { DirectoryEnrollment } from "./directory.js";
 import { DEACTIVATED_AT_FIELD, directoryAdmission } from "./directory.js";
 import type { EmailLocaleOf } from "./email.js";
-import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail, setEmailProductName } from "./email.js";
+import {
+  emailLocale,
+  passwordResetEmail,
+  setEmailProductName,
+  signInCodeEmail,
+  verificationEmail,
+} from "./email.js";
 import { EXACT_SIGN_IN_CODE_PREFIX, exactSignIn } from "./exact-sign-in.js";
 import { hasRecentIdentityConfirmation, identityConfirmation } from "./identity-confirmation.js";
 import type { mcpOAuthPlugins } from "./mcp-oauth.js";
