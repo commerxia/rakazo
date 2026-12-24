@@ -26,6 +26,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
   capabilities: [],
   integrationInventory: [["organizations", "integrations"]],
   integrations: [
+    ["attention", "list"],
     ["connections", "catalog"],
     ["connections", "list"],
     ["connections", "tools"],
@@ -53,12 +54,14 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["voice", "models"],
   ],
   runs: [
+    ["attention", "list"],
     ["runs", "list"],
     ["routines", "history"],
     ["usage", "breakdown"],
     ["mail", "threads"],
   ],
   routines: [
+    ["attention", "list"],
     ["routines", "list"],
     ["routines", "listForMentions"],
     ["calendar", "range"],
@@ -70,6 +73,7 @@ const READS: Record<ReadChangeKind, readonly Procedure[]> = {
     ["calendar", "range"],
   ],
   meetings: [
+    ["attention", "list"],
     ["meetings", "list"],
     ["meetings", "transcript"],
     ["calendar", "range"],

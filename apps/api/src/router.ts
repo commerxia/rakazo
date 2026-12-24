@@ -66,6 +66,7 @@ import type { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { meetingRoutes } from "./meetings/meeting-routes.js";
 import { phoneCallRoutes } from "./phone-calls/phone-call-routes.js";
 import { accountRoutes } from "./routes/account.js";
+import { attentionRoutes } from "./routes/attention.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { boardsRoutes } from "./routes/boards.js";
 import { botAvatarRoutes } from "./routes/bot-avatars.js";
@@ -296,6 +297,7 @@ export function createRouter(deps: RouterDeps) {
     ...paymentWalletRoutes(ctx),
     ...spendingLimitRoutes(ctx),
     ...credentialProviderRoutes(ctx),
+    ...attentionRoutes(ctx),
   });
 }
 

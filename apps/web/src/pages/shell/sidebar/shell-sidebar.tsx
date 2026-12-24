@@ -53,6 +53,7 @@ import type { ChatMenuState } from "../chat/chat-context-menu";
 import { CreateOrganizationDialog, InviteDialog } from "../organization-dialogs";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
+import { ATTENTION_SECTION_KEY, SidebarAttention } from "./sidebar-attention";
 import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarPins } from "./sidebar-pins";
@@ -373,6 +374,16 @@ export function ShellSidebar({
               </Suspense>
             ) : (
               <>
+                {pins ? (
+                  <SidebarAttention
+                    queries={pins.queries}
+                    enabled={pins.enabled}
+                    mini={mini}
+                    collapsed={collapsedSidebarSections.has(ATTENTION_SECTION_KEY)}
+                    onToggle={() => toggleSidebarSection(ATTENTION_SECTION_KEY)}
+                    openSpaceChat={openSpaceChat}
+                  />
+                ) : null}
                 {pins ? (
                   <SidebarPins
                     rpc={pins.rpc}

@@ -4338,6 +4338,7 @@ msgstr "Café"
 msgid "Collapse {name}"
 msgstr "Contraer {name}"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Collapse {title}"
 msgstr "Contraer {title}"
@@ -6643,6 +6644,7 @@ msgstr "No se pudo enviar la respuesta"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/messages/ToolQuestionCard.tsx
 #: apps/web/src/lib/calls/call-session.ts
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
 msgid "Could not submit this answer"
 msgstr "No se pudo enviar esta respuesta"
 
@@ -8674,6 +8676,7 @@ msgstr "Expandir"
 msgid "Expand {name}"
 msgstr "Expandir {name}"
 
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "Expand {title}"
 msgstr "Expandir {title}"
@@ -11598,6 +11601,7 @@ msgstr "Necesita toma de control"
 #: apps/mobile/components/cards/ComputerCard.tsx
 #: apps/web/src/components/computers/ComputerCard.tsx
 #: apps/web/src/lib/chat/roster-status.ts
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
 msgid "Needs you"
 msgstr "Te necesita"
 
@@ -15887,6 +15891,7 @@ msgstr "Se enviará cuando termine la transcripción…"
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/shell/meetings/in-person-meeting.tsx
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
 msgid "Sending…"
 msgstr "Enviando…"
 
@@ -20021,3 +20026,19 @@ msgstr "Sin retención de datos"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Código postal"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
+msgid "Approval needed"
+msgstr "Aprobación necesaria"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
+msgid "Sign in again to {0}"
+msgstr "Vuelve a iniciar sesión en {0}"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
+msgid "Routine paused: {0}"
+msgstr "Rutina en pausa: {0}"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-attention.tsx
+msgid "Meeting bot waiting"
+msgstr "Bot de reunión esperando"
