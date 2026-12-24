@@ -16898,6 +16898,10 @@ msgstr "Standard hours by computer"
 msgid "Star on GitHub"
 msgstr "Star on GitHub"
 
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+msgid "Leave a review"
+msgstr "Leave a review"
+
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Start"
 msgstr "Start"
