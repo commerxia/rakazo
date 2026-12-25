@@ -130,7 +130,7 @@ export class VexaMeetingProvider implements MeetingProvider {
     const response = await this.call("bots", signal, "POST", {
       platform,
       native_meeting_id: nativeMeetingId,
-      bot_name: (this.options.botName ?? input.botName).slice(0, 100),
+      bot_name: (this.config.botName ?? input.botName).slice(0, 100),
       ...(this.config.language ? { language: this.config.language } : {}),
       transcribe_enabled: true,
     });
