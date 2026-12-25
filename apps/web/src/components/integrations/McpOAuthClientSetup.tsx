@@ -8,6 +8,7 @@ import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useId, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
 import { connectMcpOauth, mcpOAuthRedirectUri } from "../../lib/integrations/mcp-connect";
+import { linkOr } from "../../lib/links";
 import { useSave } from "../../lib/query/query";
 import { selectedSpaceId } from "../../lib/query/rpc";
 import { useBoundSpaceId } from "../../lib/query/space-rpc";
@@ -216,7 +217,12 @@ export function McpOAuthClientLinks({ hint }: { hint: McpOAuthIssuerHint | undef
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </a>
       ) : null}
-      <a href={MCP_OAUTH_CLIENT_GUIDE_URL} target="_blank" rel="noreferrer" className={linkClass}>
+      <a
+        href={linkOr("docsIntegrations", MCP_OAUTH_CLIENT_GUIDE_URL)}
+        target="_blank"
+        rel="noreferrer"
+        className={linkClass}
+      >
         <Trans>Setup guide</Trans>
         <ArrowUpRight className="size-3.5" aria-hidden="true" />
       </a>

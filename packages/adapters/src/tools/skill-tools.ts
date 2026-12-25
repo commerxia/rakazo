@@ -23,7 +23,7 @@ import {
   spaceAvailability,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
+import { builtinAgentSkills } from "./builtin-skills.prompt.js";
 
 export const SKILL_TOOL_NAMES = new Set([
   "skill_read",
@@ -73,16 +73,16 @@ function toRecord(row: AgentSkillRow): SkillRecord & { id: string } {
 export function builtinAgentSkillRecords(
   hidden?: ReadonlySet<string>,
 ): Array<SkillRecord & { id: string }> {
-  return BUILTIN_AGENT_SKILLS.filter((skill) => !hidden?.has(skill.name.toLowerCase())).map(
-    (skill) => ({
+  return builtinAgentSkills()
+    .filter((skill) => !hidden?.has(skill.name.toLowerCase()))
+    .map((skill) => ({
       id: `builtin:${skill.name}`,
       name: skill.name,
       description: skill.description,
       content: skill.content,
       source: "builtin" as const,
       readOnly: true,
-    }),
-  );
+    }));
 }
 
 export async function hiddenBuiltinSkillNames(

@@ -8,6 +8,7 @@ import { ErrorNotice } from "../../components/ErrorNotice";
 import { Notice } from "../../components/Notice";
 import { PageLoading } from "../../components/PageLoading";
 import { WindowChrome } from "../../components/WindowChrome";
+import { linkOr } from "../../lib/links";
 import { useSpaceQueries } from "../../lib/query/query";
 import { errorDetails } from "../../lib/query/user-error";
 import { ServerUpdateSection } from "./ServerUpdateSection";
@@ -111,7 +112,7 @@ function ReleaseFreshnessNotice({
       />{" "}
       <a
         className="underline underline-offset-2"
-        href="https://rakazo.com/docs/self-host-upgrading/"
+        href={linkOr("docsSelfHost", "https://rakazo.com/docs/self-host-upgrading/")}
         target="_blank"
         rel="noreferrer"
       >

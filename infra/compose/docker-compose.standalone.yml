@@ -671,6 +671,8 @@ services:
       API_KEY_REQUESTS_PER_MINUTE:
       RAKAZO_UPDATER_URL: ""
       RAKAZO_UPDATER_TOKEN: ""
+      RAKAZO_PRODUCT_NAME:
+      RAKAZO_LINKS_JSON:
     ports:
       - 127.0.0.1:${RAKAZO_API_PORT:-3100}:3100
     volumes:
@@ -1130,6 +1132,8 @@ services:
       WEB_ORIGIN: ${WEB_ORIGIN:-${RAKAZO_PUBLIC_URL:-http://127.0.0.1:5173}}
       GRAPHILE_WORKER_CONCURRENCY:
       RUN_DRAIN_ENABLED:
+      RAKAZO_PRODUCT_NAME:
+      RAKAZO_LINKS_JSON:
     volumes:
       - appdata:/data
       - secrets-worker:/run/rakazo-secrets:ro
@@ -1189,6 +1193,7 @@ services:
       RAKAZO_CSP_SCRIPT_SRC: ${RAKAZO_CSP_SCRIPT_SRC:-}
       RAKAZO_CSP_CONNECT_SRC: ${RAKAZO_CSP_CONNECT_SRC:-}
       RAKAZO_THEME: ${RAKAZO_THEME:-}
+      RAKAZO_LINKS_JSON: ${RAKAZO_LINKS_JSON:-}
       CRISP_WEBSITE_ID:
       RAKAZO_PUBLIC_URL: ${RAKAZO_PUBLIC_URL:-}
     ports:

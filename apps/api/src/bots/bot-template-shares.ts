@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { BUILTIN_AGENT_SKILLS, VISIBLE_SKILL_ORDER } from "@rakazo/adapters";
+import { builtinAgentSkills, VISIBLE_SKILL_ORDER } from "@rakazo/adapters";
 import type {
   Actor,
   BotTemplate,
@@ -132,7 +132,7 @@ export async function botTemplateDraft(
     orderBy: VISIBLE_SKILL_ORDER,
   });
   const knownSkillNames = [
-    ...BUILTIN_AGENT_SKILLS.map((skill) => skill.name),
+    ...builtinAgentSkills().map((skill) => skill.name),
     ...skillRows.map((skill) => skill.name),
   ];
   const knownLower = new Set(knownSkillNames.map((name) => name.toLowerCase()));

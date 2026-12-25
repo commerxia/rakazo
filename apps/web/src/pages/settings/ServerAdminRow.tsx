@@ -5,6 +5,7 @@ import { Button, buttonVariants, useCopyText } from "@rakazo/ui-web";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { SettingsRow } from "../../components/settings/SettingsRows";
+import { linkOr } from "../../lib/links";
 
 export function ServerAdminRow({
   setup,
@@ -21,7 +22,10 @@ export function ServerAdminRow({
   const guide = (
     <a
       className="text-body-sm underline underline-offset-2"
-      href="https://github.com/elie222/rakazo/blob/main/docs/self-host-accounts.md#server-admin-setup"
+      href={linkOr(
+        "docsAccounts",
+        "https://github.com/elie222/rakazo/blob/main/docs/self-host-accounts.md#server-admin-setup",
+      )}
       target="_blank"
       rel="noopener noreferrer"
     >

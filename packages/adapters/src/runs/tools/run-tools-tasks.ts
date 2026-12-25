@@ -29,6 +29,7 @@ import {
   listBoardTickets,
   updateTicket,
 } from "../../tasks/ticket-tools.js";
+import { helpSkillName } from "../../tools/builtin-skills.prompt.js";
 import { cardName } from "../../tools/fleet-tools.js";
 import { fitRoutineList, readRoutine } from "../../tools/routine-list-view.js";
 import type { ScheduleToolDeps } from "../../tools/schedule-tools.js";
@@ -331,7 +332,7 @@ export const taskTools: ToolHandlers = {
       },
       ctx.computer.available ? (found) => installSkillOnComputer(ctx, call, found) : undefined,
     );
-    if (skill.source !== "builtin" || skill.name !== "Rakazo") return skill;
+    if (skill.source !== "builtin" || skill.name !== helpSkillName()) return skill;
     const kind = ctx.computer.kind;
     return {
       ...skill,

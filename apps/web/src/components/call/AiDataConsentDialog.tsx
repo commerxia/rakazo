@@ -3,6 +3,7 @@ import { AI_PRIVACY_URL } from "@rakazo/contracts";
 import { pageRevisionDataDisclosure } from "@rakazo/i18n/page-review";
 import { liveBackupDisclosure } from "@rakazo/i18n/voice";
 import type { VoiceConsentRequest } from "../../lib/calls/voice-consent";
+import { linkOr } from "../../lib/links";
 import { ConfirmDialog } from "../ConfirmDialog";
 
 export function AiDataConsentDialog({
@@ -45,7 +46,9 @@ export function AiDataConsentDialog({
     >
       <a
         className="text-body text-muted-foreground underline underline-offset-4"
-        href={request.recipient.privacyUrl ?? request.privacyUrl ?? AI_PRIVACY_URL}
+        href={
+          request.recipient.privacyUrl ?? request.privacyUrl ?? linkOr("privacy", AI_PRIVACY_URL)
+        }
         target="_blank"
         rel="noopener noreferrer"
       >

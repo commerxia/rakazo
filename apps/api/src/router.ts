@@ -54,7 +54,7 @@ import type {
 } from "@rakazo/adapters";
 import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
-import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
+import type { DeploymentLinks, LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
@@ -232,6 +232,8 @@ export interface RouterDeps {
     webOrigin: string;
     apiUrl?: string;
     privacyPolicyUrl?: string;
+    /** JEFA fork: the deployment's own links (RAKAZO_LINKS_JSON). */
+    links?: DeploymentLinks;
     screenProxySecret: string;
     /** Keys the hash that names an invited address in the security log, so it can't be guessed. */
     invitationRecipientKey: string;
@@ -328,6 +330,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     webOrigin: env.webOrigin,
     apiUrl: env.apiUrl,
     privacyPolicyUrl: env.privacyPolicyUrl,
+    links: env.links,
     screenProxySecret: env.screenProxySecret,
     invitationRecipientKey: createHmac("sha256", env.authSecret)
       .update("organization-invitation-recipient")

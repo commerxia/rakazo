@@ -1,9 +1,11 @@
 import { Trans } from "@lingui/react/macro";
 import { meetingSetup } from "@rakazo/i18n/meeting";
 import { SectionHeading } from "@rakazo/ui-web";
+import { linkOr } from "../../../lib/links";
 
 export function MeetingSetup({ reason }: { reason: Parameters<typeof meetingSetup>[0] }) {
-  const { title, description, url } = meetingSetup(reason);
+  const { title, description, url: guide } = meetingSetup(reason);
+  const url = linkOr("docsMeetings", guide);
   return (
     <section className="space-y-1 not-first:border-t not-first:pt-4">
       <SectionHeading variant="title">{title}</SectionHeading>

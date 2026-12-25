@@ -23,6 +23,7 @@ import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSignOut } from "../../lib/auth/sign-out";
+import { linkOr } from "../../lib/links";
 import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc } from "../../lib/query/rpc";
@@ -225,7 +226,7 @@ export function CreditChoice({
               now paid. It's still free if you{" "}
               <a
                 className="whitespace-nowrap underline underline-offset-4 hover:text-foreground"
-                href={SELF_HOST_URL}
+                href={linkOr("docsSelfHost", SELF_HOST_URL)}
                 target="_blank"
                 rel="noreferrer"
               >

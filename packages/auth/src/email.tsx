@@ -1,5 +1,7 @@
 /** @jsxRuntime automatic */
+
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
+import type { DeploymentLinks } from "@rakazo/contracts";
 import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
 import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
@@ -99,6 +101,21 @@ export type EmailLocaleOf = (
 let emailProductName = "Rakazo";
 export function setEmailProductName(name: string | undefined): void {
   emailProductName = name?.trim() || "Rakazo";
+}
+
+/** JEFA fork: the deployment's own links (RAKAZO_LINKS_JSON) for the emails that link out. */
+let emailLinks: DeploymentLinks = {};
+export function setEmailLinks(links: DeploymentLinks | undefined): void {
+  emailLinks = links ?? {};
+}
+
+/** What the emails know about the deployment: `renamed` once an operator set a product name. */
+export function emailBranding(): { productName: string; renamed: boolean; links: DeploymentLinks } {
+  return {
+    productName: emailProductName,
+    renamed: emailProductName !== "Rakazo",
+    links: emailLinks,
+  };
 }
 
 /** Translates email copy into `locale`, filling `{name}` placeholders. */

@@ -25,6 +25,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
 import { PluginRow, pluginSelection } from "../../components/integrations/plugin-marketplace";
+import { linkOrHide } from "../../lib/links";
 import { useSpaceQueries } from "../../lib/query/query";
 import type { TileContext } from "./parts";
 import { CatalogTile } from "./parts";
@@ -56,6 +57,8 @@ export function PluginBrowse({
 }) {
   const { t } = useLingui();
   const { catalogLoaded, catalog, pluginCatalog, pluginInstalls, sourcePresets } = state;
+  // JEFA: the operator's own submission page; "" hides the footer link.
+  const submitUrl = linkOrHide("pluginsSubmit", SUBMIT_PLUGIN_URL);
   const {
     query,
     setVisibleCount,
@@ -434,10 +437,10 @@ export function PluginBrowse({
           ) : null}
         </>
       )}
-      {catalogLoaded && !category ? (
+      {catalogLoaded && !category && submitUrl ? (
         <div className="mt-10 flex justify-center">
           <a
-            href={SUBMIT_PLUGIN_URL}
+            href={submitUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-body-sm text-muted-foreground hover:text-foreground"

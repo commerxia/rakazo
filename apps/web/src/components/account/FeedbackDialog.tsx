@@ -20,6 +20,7 @@ import {
 import { Check, ExternalLink, Mail } from "lucide-react";
 import { useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
+import { link, linkOrHide } from "../../lib/links";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSave } from "../../lib/query/query";
 
@@ -37,6 +38,12 @@ export function FeedbackDialog({
   const { t } = useLingui();
   const [copied, copy] = useCopyText();
   const isDesktop = Boolean(desktopBridge());
+  // JEFA: the operator's own feedback page and support contact; "" hides either button.
+  const feedbackUrl = linkOrHide("feedback", FEEDBACK_ISSUE_URL);
+  const support = linkOrHide("support", `mailto:${SUPPORT_EMAIL}`);
+  const supportEmail = support?.startsWith("mailto:") ? support.slice("mailto:".length) : null;
+  const supportUrl = support && !supportEmail ? support : null;
+  const helpUrl = link("docs");
   const [kind, setKind] = useState<FeedbackKind>("feedback");
   const [description, setDescription] = useState("");
   const submit = useSave({
@@ -124,26 +131,32 @@ export function FeedbackDialog({
           </form>
         ) : (
           <div className="flex flex-col gap-2">
-            <a
-              className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full justify-start gap-2.5`}
-              href={FEEDBACK_ISSUE_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalLink
-                aria-hidden="true"
-                className="text-muted-foreground"
-                strokeWidth={1.75}
-              />
-              <Trans>Open a GitHub issue</Trans>
-            </a>
-            {isDesktop ? (
+            {feedbackUrl ? (
+              <a
+                className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full justify-start gap-2.5`}
+                href={feedbackUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                  strokeWidth={1.75}
+                />
+                {feedbackUrl === FEEDBACK_ISSUE_URL ? (
+                  <Trans>Open a GitHub issue</Trans>
+                ) : (
+                  <Trans>Send feedback</Trans>
+                )}
+              </a>
+            ) : null}
+            {supportEmail && isDesktop ? (
               <Button
                 type="button"
                 variant="secondary"
                 size="lg"
                 className="w-full justify-start gap-2.5"
-                onClick={() => copy(SUPPORT_EMAIL)}
+                onClick={() => copy(supportEmail)}
               >
                 {copied ? (
                   <Check aria-hidden="true" className="text-muted-foreground" strokeWidth={1.75} />
@@ -152,19 +165,44 @@ export function FeedbackDialog({
                 )}
                 <Trans>Email us</Trans>
                 <span className="ms-auto text-body-sm text-muted-foreground">
-                  {copied ? <Trans>Copied</Trans> : SUPPORT_EMAIL}
+                  {copied ? <Trans>Copied</Trans> : supportEmail}
                 </span>
               </Button>
-            ) : (
+            ) : supportEmail ? (
               <a
                 className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full justify-start gap-2.5`}
-                href={`mailto:${SUPPORT_EMAIL}`}
+                href={`mailto:${supportEmail}`}
               >
                 <Mail aria-hidden="true" className="text-muted-foreground" strokeWidth={1.75} />
                 <Trans>Email us</Trans>
-                <span className="ms-auto text-body-sm text-muted-foreground">{SUPPORT_EMAIL}</span>
+                <span className="ms-auto text-body-sm text-muted-foreground">{supportEmail}</span>
               </a>
-            )}
+            ) : supportUrl ? (
+              <a
+                className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full justify-start gap-2.5`}
+                href={supportUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Mail aria-hidden="true" className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Contact support</Trans>
+              </a>
+            ) : null}
+            {!feedbackUrl && !supportEmail && !supportUrl && helpUrl ? (
+              <a
+                className={`${buttonVariants({ variant: "secondary", size: "lg" })} w-full justify-start gap-2.5`}
+                href={helpUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                  strokeWidth={1.75}
+                />
+                <Trans>Help pages</Trans>
+              </a>
+            ) : null}
           </div>
         )}
       </DialogContent>

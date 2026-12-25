@@ -5,6 +5,7 @@ import { CHANGELOG_URL } from "@rakazo/contracts";
 import { Button, SectionHeading, Spinner, toast } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { linkOrHide } from "../lib/links";
 import { desktopBridge } from "../lib/platform/desktop";
 
 function useDesktopUpdates() {
@@ -216,6 +217,7 @@ export function useSidebarUpdate() {
 }
 
 export function DesktopUpdateSection() {
+  const changelogUrl = linkOrHide("changelog", CHANGELOG_URL);
   const updates = useContext(UpdatesContext);
   if (!updates?.state) return null;
   const { state, busy, installing, error, act, confirmedCheck } = updates;
@@ -232,14 +234,16 @@ export function DesktopUpdateSection() {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3 text-body text-muted-foreground">
           <span>v{state.currentVersion}</span>
-          <a
-            href={CHANGELOG_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            <Trans>Changelog</Trans>
-          </a>
+          {changelogUrl ? (
+            <a
+              href={changelogUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
+              <Trans>Changelog</Trans>
+            </a>
+          ) : null}
         </div>
         <Button
           variant="outline"

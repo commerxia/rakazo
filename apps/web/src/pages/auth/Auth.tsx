@@ -32,6 +32,7 @@ import { newAccountDestination, signInNext } from "../../lib/auth/sign-in-next";
 import { holdSsoAutoStart, ssoAutoStartAllowed } from "../../lib/auth/sso-auto-start";
 import { cancelSsoFlow } from "../../lib/auth/sso-flow";
 import { clearComposerDrafts } from "../../lib/composer/composer-draft";
+import { linkOr } from "../../lib/links";
 import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { clearSpaceSelection } from "../../lib/query/rpc";
 import { authErrorText, credentialIssueText } from "../../lib/query/user-error";
@@ -503,7 +504,10 @@ export function AuthPage({
             )}
             <a
               className="text-body text-muted-foreground underline"
-              href="https://github.com/elie222/rakazo/blob/main/docs/self-host-accounts.md#first-account-setup-link"
+              href={linkOr(
+                "docsAccounts",
+                "https://github.com/elie222/rakazo/blob/main/docs/self-host-accounts.md#first-account-setup-link",
+              )}
             >
               <Trans>Get a setup link</Trans>
             </a>

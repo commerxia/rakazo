@@ -27,6 +27,11 @@
       "development": "./src/bot-access/mcp-paths.ts",
       "default": "./src/bot-access/mcp-paths.ts"
     },
+    "./deployment-links": {
+      "types": "./src/deployment/links.ts",
+      "development": "./src/deployment/links.ts",
+      "default": "./src/deployment/links.ts"
+    },
     "./client-build": {
       "types": "./src/clients/client-build.ts",
       "development": "./src/clients/client-build.ts",

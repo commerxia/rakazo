@@ -46,6 +46,7 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
+import { linkOr, linkOrHide } from "../../../lib/links";
 import type { Organization } from "../../../lib/spaces/organizations";
 
 type Props = {
@@ -139,6 +140,11 @@ export function SidebarFooter({
 }: Props) {
   const { t } = useLingui();
   const update = useSidebarUpdate();
+  // JEFA: the operator's own store and changelog links; "" hides a row.
+  const mobileAppUrl = /Android/i.test(navigator.userAgent)
+    ? linkOrHide("appAndroid", ANDROID_APP_STORE_URL)
+    : linkOrHide("appIos", IOS_APP_STORE_URL);
+  const changelogUrl = linkOrHide("changelog", CHANGELOG_URL);
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const pillRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -324,17 +330,17 @@ export function SidebarFooter({
               </Button>
             ))}
             <div className="my-1 border-t border-border" />
-            <a
-              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href={
-                /Android/i.test(navigator.userAgent) ? ANDROID_APP_STORE_URL : IOS_APP_STORE_URL
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Get the mobile app</Trans>
-            </a>
+            {mobileAppUrl ? (
+              <a
+                className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+                href={mobileAppUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Smartphone className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Get the mobile app</Trans>
+              </a>
+            ) : null}
             {onInvite ? (
               <Button
                 variant="ghost"
@@ -348,22 +354,24 @@ export function SidebarFooter({
             ) : null}
             <a
               className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href="https://github.com/elie222/rakazo/blob/main/docs/self-host.md"
+              href={linkOr("docs", "https://github.com/elie222/rakazo/blob/main/docs/self-host.md")}
               target="_blank"
               rel="noreferrer"
             >
               <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Docs</Trans>
             </a>
-            <a
-              className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
-              href={CHANGELOG_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <History className="text-muted-foreground" strokeWidth={1.75} />
-              <Trans>Changelog</Trans>
-            </a>
+            {changelogUrl ? (
+              <a
+                className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full justify-start gap-2.5 font-normal`}
+                href={changelogUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <History className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Changelog</Trans>
+              </a>
+            ) : null}
             {onFeedback ? (
               <Button
                 variant="ghost"

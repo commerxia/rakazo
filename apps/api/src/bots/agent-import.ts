@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { AgentImportSettings, ImportedMcpServer } from "@rakazo/adapters";
 import {
-  BUILTIN_AGENT_SKILLS,
+  builtinAgentSkills,
   isCatalogModelChoice,
   readAgentImportSettings,
   readBotExportImportSettings,
@@ -194,7 +194,7 @@ async function takenNames(db: Reader, actor: Actor) {
   });
   return {
     spaceMemoryPaths: documents.map((document) => document.path),
-    skillNames: [...skills, ...BUILTIN_AGENT_SKILLS].map((skill) => skill.name),
+    skillNames: [...skills, ...builtinAgentSkills()].map((skill) => skill.name),
     mcpSlugs: servers.map((server) => server.slug),
   };
 }

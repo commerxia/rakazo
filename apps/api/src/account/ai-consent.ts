@@ -58,7 +58,7 @@ export async function aiConsentStatus(
     return {
       scope: consentScope(actor, query.pageId),
       version: AI_DISCLOSURE_VERSION,
-      privacyUrl: deps.env.privacyPolicyUrl ?? AI_PRIVACY_URL,
+      privacyUrl: deps.env.links?.privacy || deps.env.privacyPolicyUrl || AI_PRIVACY_URL,
       recipients: recipient ? [{ ...recipient, allowed: Boolean(allowed) }] : [],
     };
   }
@@ -350,7 +350,7 @@ export async function aiConsentStatus(
   return {
     scope: consentScope(actor),
     version: AI_DISCLOSURE_VERSION,
-    privacyUrl: deps.env.privacyPolicyUrl ?? AI_PRIVACY_URL,
+    privacyUrl: deps.env.links?.privacy || deps.env.privacyPolicyUrl || AI_PRIVACY_URL,
     recipients: [...recipients.values()],
   };
 }

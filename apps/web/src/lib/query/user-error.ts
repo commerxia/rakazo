@@ -9,9 +9,16 @@ export {
   voiceAccountErrorText,
 } from "@rakazo/i18n/user-error";
 
+import { linkOr } from "../links";
+
 /** Keep the documented error code's help link when turning a failure into UI copy. */
 export function errorDetails(error: unknown, fallback?: string) {
-  return { message: errorText(error, fallback), helpUrl: errorHelpUrl(error) };
+  const helpUrl = errorHelpUrl(error);
+  // JEFA: a deployment's own troubleshooting page stands in for Rakazo's.
+  return {
+    message: errorText(error, fallback),
+    helpUrl: helpUrl === undefined ? undefined : linkOr("docsTroubleshooting", helpUrl),
+  };
 }
 
 export type ErrorDetails = ReturnType<typeof errorDetails>;

@@ -18,6 +18,7 @@ import {
   parseContentSecuritySources,
   parseCrispWebsiteId,
 } from "@rakazo/contracts/content-security-policy";
+import { parseDeploymentLinks } from "@rakazo/contracts/deployment-links";
 import {
   DESKTOP_STACK_CHALLENGE_HEADER,
   DESKTOP_STACK_PROOF_HEADER,
@@ -38,6 +39,7 @@ import {
   manifestMiddleware,
   publicOrigin,
   withAbsoluteSocialImage,
+  withDeploymentLinks,
   withProductName,
   withRatePromptUrl,
   withUiFlags,
@@ -547,6 +549,8 @@ export function webServerSettings(read: (name: string) => string | undefined, lo
     log,
     // JEFA fork: optional product name; unset keeps the stock page byte for byte.
     productName: read("RAKAZO_PRODUCT_NAME")?.trim() || undefined,
+    // JEFA: links shown instead of Rakazo's own sites; a malformed value refuses to start.
+    links: parseDeploymentLinks(read("RAKAZO_LINKS_JSON")),
     // JEFA: members of a managed deployment do not pick models or thinking levels.
     ratePromptUrl: read("RAKAZO_RATE_PROMPT_URL")?.trim() || undefined,
     uiFlags: /^(true|1|yes|on)$/i.test(read("RAKAZO_HIDE_MODEL_SETTINGS")?.trim() ?? "")
@@ -644,8 +648,16 @@ export function attachPreviewMiddleware(
   }
   attachNovncProxy(server, settings);
   return () => {
-    const { instanceTheme, publicOrigin, productName, uiFlags, ratePromptUrl } = settings;
-    if (!instanceTheme && !publicOrigin && !productName && uiFlags.length === 0 && !ratePromptUrl)
+    const { instanceTheme, publicOrigin, productName, uiFlags, ratePromptUrl, links } = settings;
+    const linked = Object.keys(links).length > 0;
+    if (
+      !instanceTheme &&
+      !publicOrigin &&
+      !productName &&
+      uiFlags.length === 0 &&
+      !ratePromptUrl &&
+      !linked
+    )
       return;
     middlewares.use(
       indexPageMiddleware(site.outDir, (html) => {
@@ -653,7 +665,8 @@ export function attachPreviewMiddleware(
         const themed = instanceTheme ? withInstanceThemeLink(html) : html;
         const titled = productName ? withProductName(themed, productName) : themed;
         const flagged = uiFlags.length ? withUiFlags(titled, uiFlags) : titled;
-        const named = ratePromptUrl ? withRatePromptUrl(flagged, ratePromptUrl) : flagged;
+        const rated = ratePromptUrl ? withRatePromptUrl(flagged, ratePromptUrl) : flagged;
+        const named = linked ? withDeploymentLinks(rated, links) : rated;
         return publicOrigin ? withAbsoluteSocialImage(named, publicOrigin) : named;
       }),
     );

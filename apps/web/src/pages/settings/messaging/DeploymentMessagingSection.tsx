@@ -30,6 +30,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CopyIcon, EllipsisIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { SettingsGroup, SettingsRow } from "../../../components/settings/SettingsRows";
+import { linkOr } from "../../../lib/links";
 import { useSave, useSpaceQueries } from "../../../lib/query/query";
 import { useSpaceRpc } from "../../../lib/query/space-rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -60,7 +61,10 @@ export function DeploymentMessagingSection({
         ) : null}{" "}
         <a
           className="underline underline-offset-2"
-          href="https://github.com/elie222/rakazo/blob/main/docs/self-host-integrations.md#messaging-apps"
+          href={linkOr(
+            "docsIntegrations",
+            "https://github.com/elie222/rakazo/blob/main/docs/self-host-integrations.md#messaging-apps",
+          )}
           target="_blank"
           rel="noopener noreferrer"
         >

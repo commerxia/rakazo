@@ -478,6 +478,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     baseURL: env.authUrl,
     webOrigin: env.webOrigin,
     productName: env.productName,
+    links: env.links,
     signupsEnabled: env.signupsEnabled,
     signupAllowlist: env.signupAllowlist,
     blockDisposableEmails: env.blockDisposableEmails,

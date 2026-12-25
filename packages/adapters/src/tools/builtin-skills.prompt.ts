@@ -1,4 +1,6 @@
 import { buildSkillMd } from "@rakazo/core";
+import type { DeploymentBranding } from "../runtime/deployment-branding.js";
+import { deploymentBranding, STOCK_BRANDING } from "../runtime/deployment-branding.js";
 
 const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
   ["Getting started, first bot, what Rakazo does", "https://rakazo.com/docs.md"],
@@ -45,25 +47,22 @@ const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
 /** Fixed URLs, so fetching one can't carry anything out of a run. */
 export const RAKAZO_DOCS_URLS = RAKAZO_DOCS.map(([, url]) => url);
 
-/**
- * Built-in Agent Skills (SKILL.md recipes) available to every user.
- * Only generic how-tos; no account-specific content.
- * Descriptions show in the / picker (truncated at 72) and inject every turn in the skills catalog.
- */
-const SKILLS: Array<{ name: string; description: string; body: string }> = [
-  {
-    name: "Grill Me",
-    description: "Interview me relentlessly about a plan or design until we align.",
-    body: `Interview the user relentlessly about every aspect of their plan or design until you reach a shared understanding. Walk down each branch of the decision tree, resolving dependencies between decisions one by one. For each question, provide your recommended answer.
+type Skill = { name: string; description: string; body: string };
+
+const GRILL_ME: Skill = {
+  name: "Grill Me",
+  description: "Interview me relentlessly about a plan or design until we align.",
+  body: `Interview the user relentlessly about every aspect of their plan or design until you reach a shared understanding. Walk down each branch of the decision tree, resolving dependencies between decisions one by one. For each question, provide your recommended answer.
 
 Ask one question at a time.
 
 If a question can be answered by exploring the codebase or available context, explore it instead of asking.`,
-  },
-  {
-    name: "Rakazo",
-    description: "What Rakazo is and how to use it: chat apps, computers, billing, hosting",
-    body: `Answer questions about Rakazo itself from its docs. Fetch the matching page with web_fetch before answering, then answer briefly in your own words and link the page. If fetching fails or is unavailable, use only this index and currentRun and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (credit balance, plan, usage) aren't in the docs: point to the screen that shows them.
+};
+
+const RAKAZO_SKILL: Skill = {
+  name: "Rakazo",
+  description: "What Rakazo is and how to use it: chat apps, computers, billing, hosting",
+  body: `Answer questions about Rakazo itself from its docs. Fetch the matching page with web_fetch before answering, then answer briefly in your own words and link the page. If fetching fails or is unavailable, use only this index and currentRun and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (credit balance, plan, usage) aren't in the docs: point to the screen that shows them.
 
 ${RAKAZO_DOCS.map(([topics, url]) => `- ${topics}: ${url}`).join("\n")}
 
@@ -72,15 +71,76 @@ Check currentRun and find_tool. Verify menus before suggesting them. Supported p
 In the release notes, entries under Unreleased are not in a release yet, and a self-hosted server may run an older release than the newest one listed.
 
 Rakazo is open source; its code is at github.com/elie222/rakazo.`,
-  },
-];
+};
 
-export const BUILTIN_AGENT_SKILLS: Array<{
-  name: string;
-  description: string;
-  content: string;
-}> = SKILLS.map(({ name, description, body }) => ({
-  name,
-  description,
-  content: buildSkillMd({ name, description, body }),
-}));
+/**
+ * JEFA fork: the help skill of a deployment with its own help pages (RAKAZO_LINKS_JSON `docs`).
+ * It names the product, sends the bot to those pages with the web tool, and lists no Rakazo URL.
+ * Without a docs link the stock Rakazo skill stands, whatever the product is called.
+ */
+export function helpSkill(branding: DeploymentBranding = deploymentBranding()): Skill {
+  const docsUrl = branding.links.docs;
+  if (!docsUrl) return RAKAZO_SKILL;
+  const name = branding.productName;
+  return {
+    name,
+    description: `What ${name} is and how to use it: read its help pages`.slice(0, 72),
+    body: `${name}'s help pages live at ${docsUrl}. When the person asks how ${name} works (bots, chats, connected apps, permissions, tools, meetings, their account), read the relevant help page with web_fetch, starting from ${docsUrl}, then answer briefly in your own words and link the page you used. If fetching fails or is unavailable, say the help pages are at ${docsUrl} and answer only from what you know for certain.
+
+Never invent menus, buttons, or steps a page doesn't show. Never cite rakazo.com or Rakazo's documentation: ${name} is the product the person uses. Account-specific facts (plan, usage, who is in a space) aren't in the help pages: point to the screen that shows them.
+
+Check currentRun and find_tool. Verify menus before suggesting them. Supported providers may be unconfigured.`,
+  };
+}
+
+/** The name the help skill is read under: the product's, once its own help pages are configured. */
+export function helpSkillName(branding: DeploymentBranding = deploymentBranding()): string {
+  return helpSkill(branding).name;
+}
+
+/**
+ * Whether the help skill may fetch `url` without a site approval: one of the fixed Rakazo docs
+ * pages, or a page under the deployment's own help pages (no query or fragment, so a fetch can't
+ * carry anything out of a run).
+ */
+export function helpDocsTrusted(
+  url: string,
+  branding: DeploymentBranding = deploymentBranding(),
+): boolean {
+  const docsUrl = branding.links.docs;
+  if (!docsUrl) return RAKAZO_DOCS_URLS.includes(url);
+  let page: URL;
+  let docs: URL;
+  try {
+    page = new URL(url);
+    docs = new URL(docsUrl);
+  } catch {
+    return false;
+  }
+  const docsPath = docs.pathname.replace(/\/?$/, "/");
+  return (
+    page.protocol === "https:" &&
+    page.origin === docs.origin &&
+    !page.search &&
+    !page.hash &&
+    (`${page.pathname}/` === docsPath || page.pathname.startsWith(docsPath))
+  );
+}
+
+/**
+ * Built-in Agent Skills (SKILL.md recipes) available to every user.
+ * Only generic how-tos; no account-specific content.
+ * Descriptions show in the / picker (truncated at 72) and inject every turn in the skills catalog.
+ */
+export function builtinAgentSkills(
+  branding: DeploymentBranding = deploymentBranding(),
+): Array<{ name: string; description: string; content: string }> {
+  return [GRILL_ME, helpSkill(branding)].map(({ name, description, body }) => ({
+    name,
+    description,
+    content: buildSkillMd({ name, description, body }),
+  }));
+}
+
+/** The stock skills, as a deployment without a product name or help pages ships them. */
+export const BUILTIN_AGENT_SKILLS = builtinAgentSkills(STOCK_BRANDING);

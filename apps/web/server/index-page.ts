@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
+import type { DeploymentLinks } from "@rakazo/contracts/deployment-links";
+import { DEPLOYMENT_LINKS_META } from "@rakazo/contracts/deployment-links";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -76,6 +78,16 @@ export function withRatePromptUrl(html: string, url: string): string {
   return html.replace(
     "</head>",
     `  <meta name="${RATE_PROMPT_META}" content="${value}" />\n  </head>`,
+  );
+}
+
+/** JEFA: the deployment's links (RAKAZO_LINKS_JSON) as one JSON meta tag, read by `lib/links.ts`. */
+export function withDeploymentLinks(html: string, links: DeploymentLinks): string {
+  if (Object.keys(links).length === 0) return html;
+  const value = escapeAttr(JSON.stringify(links));
+  return html.replace(
+    "</head>",
+    `  <meta name="${DEPLOYMENT_LINKS_META}" content="${value}" />\n  </head>`,
   );
 }
 

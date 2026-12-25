@@ -1,5 +1,11 @@
 import { API_KEY_RATE_LIMIT } from "@rakazo/auth";
-import { CreateTaskInputSchema, PublicTaskSchema, TaskMessageInputSchema } from "@rakazo/contracts";
+import type { DeploymentLinks } from "@rakazo/contracts";
+import {
+  CreateTaskInputSchema,
+  deploymentLinkOr,
+  PublicTaskSchema,
+  TaskMessageInputSchema,
+} from "@rakazo/contracts";
 import * as z from "zod";
 import { ChatCompletionRequestSchema } from "./openai-compat.js";
 
@@ -69,16 +75,27 @@ const taskId = {
   schema: { type: "string" },
 };
 
+export const BOT_API_DOCS_URL = "https://rakazo.com/docs/bot-api/";
+
+/** JEFA fork: the name and help pages a deployment presents its API under. */
+export interface PublicApiBranding {
+  productName?: string;
+  links?: DeploymentLinks;
+}
+
 /** The OpenAPI description of `/api/v1`. The relative server resolves against wherever it is served. */
-export function publicApiOpenApi(requestsPerMinute: number = API_KEY_RATE_LIMIT.maxRequests) {
+export function publicApiOpenApi(
+  requestsPerMinute: number = API_KEY_RATE_LIMIT.maxRequests,
+  branding: PublicApiBranding = {},
+) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Rakazo API",
+      title: `${branding.productName?.trim() || "Rakazo"} API`,
       version: "1",
       description: `Hand work to your bots from scripts and other agents. An API key acts as you: it can use the bots you can use. Each key may make ${requestsPerMinute} ${requestsPerMinute === 1 ? "request" : "requests"} a minute.`,
     },
-    externalDocs: { url: "https://rakazo.com/docs/bot-api/" },
+    externalDocs: { url: deploymentLinkOr(branding.links ?? {}, "docsBotApi", BOT_API_DOCS_URL) },
     servers: [{ url: "/api/v1" }],
     security: [{ bearerAuth: [] }],
     paths: PUBLIC_API_PATHS,

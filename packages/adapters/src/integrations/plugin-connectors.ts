@@ -10,7 +10,7 @@ import {
   parseSkillMd,
 } from "@rakazo/core";
 import { z } from "zod";
-import { BUILTIN_AGENT_SKILLS } from "../tools/builtin-skills.prompt.js";
+import { builtinAgentSkills } from "../tools/builtin-skills.prompt.js";
 import { resolveBundledSkillPack } from "../tools/curated-skills.prompt.js";
 import { fetchSafeWebText } from "../web/web-ssrf.js";
 import { assertNoSensitiveQuery } from "./connector-http.js";
@@ -796,7 +796,7 @@ export function parsePluginDirectory(input: {
   ];
   for (const skill of parsedSkills) {
     // A skill named like a built-in one repeats it; every user already has the built-in.
-    if (findSkillByName(BUILTIN_AGENT_SKILLS, skill.name)) builtinNames.push(skill.name);
+    if (findSkillByName(builtinAgentSkills(), skill.name)) builtinNames.push(skill.name);
     else skills.push(skill);
   }
   skills.sort((a, b) => a.name.localeCompare(b.name));

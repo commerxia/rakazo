@@ -4,7 +4,7 @@ import type {
   PluginSubmissionReview,
   PluginSubmissionStatus,
 } from "@rakazo/contracts";
-import { integrationPageUrl } from "@rakazo/contracts";
+import { INTEGRATIONS_DIRECTORY_URL, integrationPageUrl } from "@rakazo/contracts";
 import {
   Button,
   Checkbox,
@@ -29,12 +29,21 @@ import { ArrowUpRight } from "lucide-react";
 import type { FormEvent } from "react";
 import { useId, useState } from "react";
 import { PluginLogo } from "../../components/integrations/plugin-marketplace";
+import { linkOrHide } from "../../lib/links";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
 
 function TabCount({ value }: { value: number | undefined }) {
   if (value === undefined) return null;
   return <span className="ml-1.5 tabular-nums text-muted-foreground">{value}</span>;
+}
+
+/** JEFA: a claimed page lives in the operator's own integrations directory, if it has one. */
+function claimPageUrl(slug: string): string | null {
+  const directory = linkOrHide("integrationsPage", INTEGRATIONS_DIRECTORY_URL);
+  if (directory === null) return null;
+  if (directory === INTEGRATIONS_DIRECTORY_URL) return integrationPageUrl(slug);
+  return `${directory.replace(/\/?$/, "/")}${slug}/`;
 }
 
 function ExternalLink({ href }: { href: string }) {
@@ -147,12 +156,14 @@ export function PluginSubmissionsPanel() {
                     {submission.name}
                   </SectionHeading>
                   {submission.source ? <ExternalLink href={submission.source} /> : null}
-                  {submission.claim ? (
-                    <ExternalLink href={integrationPageUrl(submission.claim)} />
+                  {submission.claim && claimPageUrl(submission.claim) ? (
+                    <ExternalLink href={claimPageUrl(submission.claim)!} />
                   ) : null}
                   {submission.relatedClaim ? (
                     <div>
-                      <ExternalLink href={integrationPageUrl(submission.relatedClaim.slug)} />
+                      {claimPageUrl(submission.relatedClaim.slug) ? (
+                        <ExternalLink href={claimPageUrl(submission.relatedClaim.slug)!} />
+                      ) : null}
                       <span className="block text-muted-foreground">
                         {
                           {

@@ -33,8 +33,9 @@ import {
   oidcRequiredClaims,
   socialAuthFromFields,
 } from "@rakazo/auth";
-import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
+import type { DeploymentLinks, LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
 import {
+  deploymentLinksFromEnv,
   isPrivateNetworkHost,
   parseMinimumClientBuilds,
   parseNavLinks,
@@ -169,6 +170,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   integrationsCatalogUrl: string | undefined;
   /** JEFA fork: product name shown by the auth layer and emails (RAKAZO_PRODUCT_NAME). */
   productName: string | undefined;
+  /** JEFA fork: links shown instead of Rakazo's own sites (RAKAZO_LINKS_JSON); see DeploymentLinks. */
+  links: DeploymentLinks;
   /** JEFA fork: plugin sources (GitHub URLs) installed for every person on first login (RAKAZO_DEFAULT_PLUGINS). */
   defaultPlugins: string[];
   pluginShareCardsUrl: string | undefined;
@@ -479,6 +482,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     composioApiKey: source.COMPOSIO_API_KEY,
     integrationsCatalogUrl: optional(source.INTEGRATIONS_CATALOG_URL),
     productName: optional(source.RAKAZO_PRODUCT_NAME),
+    links: deploymentLinksFromEnv(source),
     defaultPlugins: (source.RAKAZO_DEFAULT_PLUGINS ?? "")
       .split(",")
       .map((entry) => entry.trim())

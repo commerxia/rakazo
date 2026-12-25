@@ -2,6 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { BUILD_A_PLUGIN_DOCS_URL } from "@rakazo/core";
 import { Button, Field, FieldDescription, FieldLabel, Input } from "@rakazo/ui-web";
 import type { PluginSelection } from "../../components/integrations/plugin-marketplace";
+import { linkOr } from "../../lib/links";
 import { ViewTitle } from "./parts";
 
 /** Previewing a plugin from its GitHub URL; the URL stays while the overlay is open. */
@@ -50,7 +51,7 @@ export function GithubImport({
               Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude, or
               Cursor) or SKILL.md files.{" "}
               <a
-                href={BUILD_A_PLUGIN_DOCS_URL}
+                href={linkOr("docsBuildPlugin", BUILD_A_PLUGIN_DOCS_URL)}
                 target="_blank"
                 rel="noreferrer"
                 className="underline"

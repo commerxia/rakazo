@@ -8,6 +8,7 @@ import {
   refreshSandboxFromServer,
   sandboxCheckFailureMessage,
 } from "../../lib/computers/computer-sandbox";
+import { linkOr } from "../../lib/links";
 import { Notice } from "../Notice";
 
 export { computersAreUnavailable } from "../../lib/computers/computer-sandbox";
@@ -130,7 +131,10 @@ export function ComputersUnavailableHint({
           ) : null}
           <a
             className={buttonVariants({ variant: "ghost", size: "sm" })}
-            href="https://github.com/elie222/rakazo/blob/main/docs/self-host-sandbox-providers.md"
+            href={linkOr(
+              "docsSelfHost",
+              "https://github.com/elie222/rakazo/blob/main/docs/self-host-sandbox-providers.md",
+            )}
             target="_blank"
             rel="noreferrer"
           >

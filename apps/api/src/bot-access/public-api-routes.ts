@@ -1,7 +1,7 @@
 import { taskCallbackRootKey } from "@rakazo/adapters";
 import type { Auth } from "@rakazo/auth";
 import { mcpOAuthConfig } from "@rakazo/auth/mcp-oauth-config";
-import type { PublicTask } from "@rakazo/contracts";
+import type { DeploymentLinks, PublicTask } from "@rakazo/contracts";
 import {
   BOT_AVATAR_FILE_PATH,
   BOT_MCP_PATH,
@@ -30,6 +30,7 @@ import {
   taskAnswer,
   unsentText,
 } from "./openai-compat.js";
+import type { PublicApiBranding } from "./openapi.js";
 import { PUBLIC_API_OPENAPI, publicApiOpenApi } from "./openapi.js";
 
 /** Messages are text; this bounds a body before it is parsed. */
@@ -152,11 +153,13 @@ export function mountPublicApiRoutes(
   app: Hono,
   access: BotAccess,
   apiKeyRequestsPerMinute?: number,
+  branding?: PublicApiBranding,
 ) {
+  const branded = Boolean(branding?.productName || Object.keys(branding?.links ?? {}).length);
   const openapi =
-    apiKeyRequestsPerMinute === undefined
+    apiKeyRequestsPerMinute === undefined && !branded
       ? PUBLIC_API_OPENAPI
-      : publicApiOpenApi(apiKeyRequestsPerMinute);
+      : publicApiOpenApi(apiKeyRequestsPerMinute, branding);
   app.get("/api/v1/openapi.json", (c) =>
     c.json(openapi, 200, { "cache-control": "public, max-age=300" }),
   );
@@ -311,7 +314,7 @@ export async function mountBotAccess(
   app: Hono,
   deps: Omit<BotAccessDeps, "taskCallbackRootKey" | "auth"> & {
     encryptionKey: string;
-    env?: { apiKeyRequestsPerMinute?: number };
+    env?: { apiKeyRequestsPerMinute?: number; productName?: string; links?: DeploymentLinks };
     auth: Auth;
   },
   oauth: Awaited<ReturnType<typeof prepareMcpAuthorization>>,
@@ -322,7 +325,10 @@ export async function mountBotAccess(
     ...rest,
     taskCallbackRootKey: taskCallbackRootKey(encryptionKey),
   });
-  mountPublicApiRoutes(app, access, env?.apiKeyRequestsPerMinute);
+  mountPublicApiRoutes(app, access, env?.apiKeyRequestsPerMinute, {
+    productName: env?.productName,
+    links: env?.links,
+  });
   mountMcpOAuthMetadata(app, oauth && deps.auth.handler);
   app.use(BOT_MCP_PATH, noStore);
   mountMcpRoute(app, access, oauth?.access(deps.auth));

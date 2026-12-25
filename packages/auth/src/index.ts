@@ -5,6 +5,7 @@ import type {
   ProductAnalytics,
   TransactionalEmailProvider,
 } from "@rakazo/adapter-kit";
+import type { DeploymentLinks } from "@rakazo/contracts";
 import {
   AnalyticsVisitorId,
   EXACT_SIGN_IN_CALLBACK_URL,
@@ -63,6 +64,7 @@ import type { EmailLocaleOf } from "./email.js";
 import {
   emailLocale,
   passwordResetEmail,
+  setEmailLinks,
   setEmailProductName,
   signInCodeEmail,
   verificationEmail,
@@ -139,6 +141,8 @@ export interface AuthEnv {
   webOrigin: string;
   /** JEFA fork: the product name in sign-in, passkeys and emails; defaults to Rakazo. */
   productName?: string;
+  /** JEFA fork: the deployment's own links (RAKAZO_LINKS_JSON), used by the emails. */
+  links?: DeploymentLinks;
   signupsEnabled: string | undefined;
   signupAllowlist: string | undefined;
   blockDisposableEmails?: boolean;
@@ -306,6 +310,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     returned: false,
   } as const;
   setEmailProductName(env.productName);
+  setEmailLinks(env.links);
   const auth = betterAuth({
     appName: env.productName ?? "Rakazo",
     logger: env.logger,

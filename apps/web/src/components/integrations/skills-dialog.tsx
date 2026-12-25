@@ -29,6 +29,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LayoutTemplate, Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { linkOr } from "../../lib/links";
 import { useSpaceQueries } from "../../lib/query/query";
 import { AgentSkills } from "../../pages/space/KnowledgeSection";
 import { OverlayDialog } from "../OverlayDialog";
@@ -171,7 +172,7 @@ export function SkillsDialog({
                   Public GitHub repository or subfolder with a plugin.json (Agent Plugins, Claude,
                   or Cursor) or SKILL.md files.{" "}
                   <a
-                    href={BUILD_A_PLUGIN_DOCS_URL}
+                    href={linkOr("docsBuildPlugin", BUILD_A_PLUGIN_DOCS_URL)}
                     target="_blank"
                     rel="noreferrer"
                     className="underline"

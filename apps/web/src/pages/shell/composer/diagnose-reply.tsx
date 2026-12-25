@@ -11,6 +11,7 @@ import {
   useCopyText,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
+import { linkOrHide } from "../../../lib/links";
 import { useSpaceQueries } from "../../../lib/query/query";
 
 export function DiagnoseReply({
@@ -28,6 +29,8 @@ export function DiagnoseReply({
 }) {
   const queries = useSpaceQueries();
   const [copied, copy, failed] = useCopyText();
+  // JEFA: the operator's own feedback page; "" hides the button.
+  const feedbackUrl = linkOrHide("feedback", FEEDBACK_ISSUE_URL);
   const { data, isPending, isError } = useQuery({
     ...queries.threads.diagnose.queryOptions({ input: target }),
     staleTime: 0,
@@ -57,14 +60,20 @@ export function DiagnoseReply({
           <>
             <pre className="wrap-anywhere whitespace-pre-wrap text-body-sm">{data}</pre>
             <DialogFooter>
-              <a
-                className={buttonVariants({ variant: "secondary" })}
-                href={FEEDBACK_ISSUE_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Trans>Open a GitHub issue</Trans>
-              </a>
+              {feedbackUrl ? (
+                <a
+                  className={buttonVariants({ variant: "secondary" })}
+                  href={feedbackUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {feedbackUrl === FEEDBACK_ISSUE_URL ? (
+                    <Trans>Open a GitHub issue</Trans>
+                  ) : (
+                    <Trans>Send feedback</Trans>
+                  )}
+                </a>
+              ) : null}
               <Button onClick={() => copy(data)}>
                 {copied ? (
                   <Trans>Copied</Trans>

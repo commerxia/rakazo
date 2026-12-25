@@ -858,3 +858,27 @@ describe("SANDBOX_COMMAND_TIMEOUT_MS", () => {
     expect(sink.events).toEqual([]);
   });
 });
+
+describe("RAKAZO_LINKS_JSON", () => {
+  it("reads the deployment's links and leaves them empty when unset", () => {
+    expect(loadEnv(base).links).toEqual({});
+    expect(
+      loadEnv({
+        ...base,
+        RAKAZO_LINKS_JSON: '{"docs":"https://help.example.test/agents","changelog":""}',
+      }).links,
+    ).toEqual({ docs: "https://help.example.test/agents", changelog: "" });
+  });
+
+  it("refuses a link that is not https, an unknown key, or malformed JSON", () => {
+    expect(() => loadEnv({ ...base, RAKAZO_LINKS_JSON: '{"docs":"http://help.test"}' })).toThrow(
+      'RAKAZO_LINKS_JSON: "docs" must be an https: URL',
+    );
+    expect(() => loadEnv({ ...base, RAKAZO_LINKS_JSON: '{"blog":"https://help.test"}' })).toThrow(
+      'unknown key "blog"',
+    );
+    expect(() => loadEnv({ ...base, RAKAZO_LINKS_JSON: "{" })).toThrow(
+      "RAKAZO_LINKS_JSON must be a JSON object",
+    );
+  });
+});
