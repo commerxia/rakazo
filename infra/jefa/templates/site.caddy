@@ -1,0 +1,14 @@
+# {{PUBLIC_HOST}}: JEFA agents instance "{{SLUG}}" (Compose project jefa-{{SLUG}}).
+# Written by provision-agency.sh; the main Caddyfile must `import sites/*.caddy`.
+{{PUBLIC_HOST}} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header X-Content-Type-Options nosniff
+{{ICONS_BLOCK}}
+	handle {
+		reverse_proxy 127.0.0.1:{{WEB_PORT}} {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+		}
+	}
+}

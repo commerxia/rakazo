@@ -1,0 +1,16 @@
+{
+  "light": {
+    "primary": "#06392F",
+    "ring": "#06392F",
+    "link": "#06392F",
+    "chatUser": "#06392F",
+    "success": "#06392F"
+  },
+  "dark": {
+    "primary": "#C8F05A",
+    "ring": "#C8F05A",
+    "link": "#C8F05A",
+    "chatUser": "#C8F05A",
+    "success": "#C8F05A"
+  }
+}

@@ -1,0 +1,6 @@
+# Layered over docker-compose.images.yml by provision-agency.sh: the agency's theme folder,
+# read by the web service through RAKAZO_THEME=/theme/theme.json.
+services:
+  web:
+    volumes:
+      - ./theme:/theme:ro
