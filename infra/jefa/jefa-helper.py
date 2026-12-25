@@ -6,7 +6,7 @@ Run with `python3 -I` so nothing in the working directory is importable.
   jefa-helper.py registry-get   <registry> <slug>            -> JSON entry or exit 1
   jefa-helper.py registry-list  <registry>                   -> table on stdout
   jefa-helper.py registry-slugs <registry>                   -> one slug per line
-  jefa-helper.py registry-put   <registry> <json-entry>      -> upserts by slug
+  jefa-helper.py registry-put   <registry> <json-entry>      -> upserts by slug (keeps createdAt)
   jefa-helper.py registry-del   <registry> <slug>
   jefa-helper.py next-index     <registry>                   -> smallest free n >= 1
   jefa-helper.py next-cron      <cron> <timezone> [from-iso] -> next run as UTC ISO-8601
@@ -105,12 +105,12 @@ def main(argv):
         print(json.dumps(entry))
     elif command == "registry-list":
         data = load(argv[2])
-        rows = [("SLUG", "WEB_PORT", "AGENCY_ID", "ORG_ID", "OWNER_EMAIL", "CREATED")]
+        rows = [("SLUG", "STATUS", "WEB_PORT", "AGENCY_ID", "ORG_ID", "OWNER_EMAIL", "CREATED")]
         for entry in sorted(data["agencies"], key=lambda e: e.get("index", 0)):
             rows.append(
                 tuple(
                     str(entry.get(key, ""))
-                    for key in ("slug", "webPort", "agencyId", "orgId", "ownerEmail", "createdAt")
+                    for key in ("slug", "status", "webPort", "agencyId", "orgId", "ownerEmail", "createdAt")
                 )
             )
         widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
@@ -124,8 +124,11 @@ def main(argv):
         entry = json.loads(argv[3])
         existing = find(data, entry["slug"])
         if existing is None:
+            # The first write pins the slug (status "provisioning"); createdAt is set here once.
+            entry.setdefault("createdAt", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
             data["agencies"].append(entry)
         else:
+            entry.pop("createdAt", None)
             existing.update(entry)
         save(argv[2], data)
     elif command == "registry-del":

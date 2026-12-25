@@ -58,6 +58,13 @@ fail() {
   printf 'provision-agency: %s\n' "$*" >&2
   exit 1
 }
+warn() { printf 'provision-agency: warning: %s\n' "$*" >&2; }
+
+# redact: KEY=value lines whose key names a secret lose their value. Dry-run output goes through
+# this, so a transcript of a dry run can be shared.
+redact() {
+  sed -E 's/^([A-Za-z0-9_]*(SECRET|KEY|PASSWORD|TOKEN)[A-Za-z0-9_]*|MCP_OAUTH_DEFAULT_CLIENTS)=.*/\1=<redacted>/'
+}
 
 show_cmd() {
   local out="+" arg
@@ -91,13 +98,14 @@ capture() {
   fi
 }
 
-# write_file <path> <mode> < content: print the file in a dry run; otherwise write it atomically.
+# write_file <path> <mode> < content: print the file (secrets redacted) in a dry run; otherwise
+# write it atomically.
 write_file() {
   local path="$1" mode="$2" content
   content="$(cat)"
   if $DRY_RUN; then
-    say "--- file: ${path} (mode ${mode})"
-    say "$content"
+    say "--- file: ${path} (mode ${mode}; secret values shown as <redacted>)"
+    printf '%s\n' "$content" | redact
     say "--- end: ${path}"
     return
   fi
@@ -108,6 +116,11 @@ write_file() {
 }
 
 helper() { python3 -I "$HELPER" "$@"; }
+
+# ensure_root_dirs: every level listed, since install -d gives intermediate directories 0755.
+ensure_root_dirs() { run install -d -m 0700 "$JEFA_ROOT" "$AGENCIES_DIR" "$ARCHIVE_DIR"; }
+
+utc_now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 # --- small parsers ----------------------------------------------------------------------------
 
@@ -250,12 +263,29 @@ allocate_ports() {
   API_PORT=$((BASE_API_PORT + PORT_STEP * INDEX))
   if ! $DRY_RUN && command -v ss >/dev/null; then
     for port in "$WEB_PORT" "$API_PORT"; do
-      if ss -ltnH "sport = :${port}" | grep -q . \
-        && ! docker ps --filter "label=com.docker.compose.project=${PROJECT}" -q | grep -q .; then
-        fail "port ${port} is taken by something outside ${PROJECT}; fix the registry or free the port"
+      if ss -ltnH "sport = :${port}" | grep -q . && ! port_held_by_project "$port"; then
+        fail "port ${port} is in use and no container of ${PROJECT} publishes it; free the port or fix the registry (${REGISTRY})"
       fi
     done
   fi
+}
+
+# port_held_by_project <port>: a running container of this Compose project publishes the port.
+port_held_by_project() {
+  docker ps --filter "label=com.docker.compose.project=${PROJECT}" --format '{{.Ports}}' | grep -q -- ":${1}->"
+}
+
+# registry_put <status>: upsert this agency's entry. Called right after the ports are allocated
+# (status provisioning: the index is taken even if this run stops) and at the end (ready).
+registry_put() {
+  local entry
+  entry="$(python3 -I -c 'import json,sys; a=sys.argv[1:]; e={"slug":a[0],"index":int(a[1]),"webPort":int(a[2]),"apiPort":int(a[3]),"host":a[4],"agencyId":a[5],"status":a[6],"updatedAt":a[7]}
+for k,v in (("orgId",a[8]),("spaceId",a[9]),("ownerUserId",a[10]),("ownerEmail",a[11])):
+    if v: e[k]=v
+print(json.dumps(e, separators=(",", ":")))' \
+    "$SLUG" "$INDEX" "$WEB_PORT" "$API_PORT" "$PUBLIC_HOST" "$AGENCY_ID" "$1" "$(utc_now)" \
+    "${ORG_ID:-}" "${SPACE_ID:-}" "${USER_ID:-}" "${OWNER_EMAIL:-}")"
+  run python3 -I "$HELPER" registry-put "$REGISTRY" "$entry"
 }
 
 write_env() {
@@ -350,8 +380,8 @@ EOF
 }
 
 write_instance_files() {
-  run mkdir -p "$DIR" "${DIR}/theme"
-  run chmod 0700 "$DIR"
+  run install -d -m 0700 "$DIR"
+  run install -d "${DIR}/theme"
   run install -m 0644 "$COMPOSE_SRC" "$COMPOSE_FILE"
   run install -m 0644 "${TEMPLATES}/docker-compose.override.yml" "$OVERRIDE_FILE"
   if [[ -f "${DIR}/theme/theme.json" ]]; then
@@ -372,15 +402,19 @@ ensure_image() {
     || fail "image ${image} is neither local nor pullable; build it from the fork: docker build -f infra/compose/Dockerfile -t ${image} ."
 }
 
-# deployed_migrations: the migrations the running API shipped with, or empty for a new instance.
+# api_running: the instance's api container is up (its image holds the deployed migrations).
+api_running() {
+  "${COMPOSE[@]}" ps -q --status running api 2>/dev/null | grep -q .
+}
+
+# deployed_migrations: the migrations the running API shipped with (0001_init and dated names
+# alike), comma-separated; empty when the container cannot be asked.
 deployed_migrations() {
-  local list
   if $DRY_RUN; then
     printf '<migrations of the running api>'
     return
   fi
-  list="$("${COMPOSE[@]}" exec -T api sh -c 'ls /app/packages/db/prisma/migrations 2>/dev/null' 2>/dev/null | grep -E '^[0-9]{14}_' | paste -sd, -)" || list=""
-  printf '%s' "$list"
+  "${COMPOSE[@]}" exec -T api sh -c 'ls /app/packages/db/prisma/migrations 2>/dev/null' 2>/dev/null | grep -E '^[0-9]+_' | paste -sd, - || true
 }
 
 migrate_and_start() {
@@ -462,13 +496,16 @@ UPDATE spaces SET name = $(sql_str "$AGENCY_NAME"), "enrollOrganizationMembers" 
 $(bot_sql "Chief" "Asistente de ${AGENCY_NAME}: responde con los datos de JEFA." "${TEMPLATES}/chief-instructions.txt" "#00C972")
 $(bot_sql "Operaciones" "Reuniones de ${AGENCY_NAME}: brief antes, resumen y tareas después." "${TEMPLATES}/operaciones-instructions.txt" "#2A92FE")
 
+-- threadId is NULL, as the app leaves it for a routine made outside a chat: a private bot's routine
+-- finds its member's own chat when it runs. nextRunAt is timestamp without time zone, so the UTC
+-- instant is converted explicitly and the session TimeZone plays no part.
 INSERT INTO routines (id, "spaceId", "botId", "userId", "threadId", name, prompt, crons, timezone,
                       active, notify, "inChat", "sendToMessagingApp", "rememberItems",
                       "eventFilters", "spaceEvents", "nextRunAt", "updatedAt")
-SELECT 'c' || substr(md5(random()::text || clock_timestamp()::text), 1, 24), b."spaceId", b.id, $(sql_str "$USER_ID"), t.id,
+SELECT 'c' || substr(md5(random()::text || clock_timestamp()::text), 1, 24), b."spaceId", b.id, $(sql_str "$USER_ID"), NULL,
        $(sql_str "$ROUTINE_NAME"), $(sql_str "$prompt"), $(sql_text_array "$ROUTINE_CRON"), $(sql_str "$AGENCY_TIMEZONE"),
-       true, true, false, false, true, '{}'::jsonb, '[]'::jsonb, $(sql_str "$next_run")::timestamptz, now()
-FROM bots b JOIN threads t ON t."botId" = b.id
+       true, true, false, false, true, '{}'::jsonb, '[]'::jsonb, ($(sql_str "$next_run")::timestamptz AT TIME ZONE 'UTC'), now()
+FROM bots b
 WHERE b."spaceId" = $(sql_str "$SPACE_ID") AND b.name = 'Operaciones' AND b."archivedAt" IS NULL
   AND NOT EXISTS (SELECT 1 FROM routines r WHERE r."botId" = b.id AND r.name = $(sql_str "$ROUTINE_NAME"));
 
@@ -495,8 +532,10 @@ write_caddy_site() {
   done
   if ((${#icon_files[@]})); then
     icons=$'\t@icons path '"${icon_files[*]}"$'\n\thandle @icons {\n\t\troot * '"${BRAND_DIR}"$'\n\t\tfile_server\n\t}\n'
-  else
+  elif [[ -d "$BRAND_DIR" ]]; then
     note "no icons in ${BRAND_DIR}; the app's own favicons are served"
+  else
+    warn "BRAND_DIR ${BRAND_DIR} does not exist; the app's own favicons are served. Set BRAND_DIR in ${GLOBAL_ENV}"
   fi
   render "${TEMPLATES}/site.caddy" "SLUG=${SLUG}" "PUBLIC_HOST=${PUBLIC_HOST}" "WEB_PORT=${WEB_PORT}" "ICONS_BLOCK=${icons}" \
     | write_file "$SITE_FILE" 0644
@@ -510,20 +549,31 @@ reload_caddy() {
   run systemctl reload caddy
 }
 
-register() {
-  local created entry now
-  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  created="$now"
-  if entry="$(helper registry-get "$REGISTRY" "$SLUG" 2>/dev/null)"; then
-    created="$(printf '%s' "$entry" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("createdAt",""))')"
+# regex_escape <text>: the text as a literal inside an extended regular expression.
+regex_escape() { printf '%s' "$1" | sed -E 's/[][\\.^$*+?(){}|]/\\&/g'; }
+
+# check_caddy_import: without `import sites/*.caddy` in the main Caddyfile no site file is read and
+# the instance is never published, so stop before anything is written.
+check_caddy_import() {
+  local sites
+  if [[ "$(dirname "$CADDY_SITES_DIR")" == "$(dirname "$CADDYFILE")" ]]; then
+    sites="$(basename "$CADDY_SITES_DIR")"
+  else
+    sites="$CADDY_SITES_DIR"
   fi
-  entry="$(python3 -I -c 'import json,sys; a=sys.argv[1:]; print(json.dumps({"slug":a[0],"index":int(a[1]),"webPort":int(a[2]),"apiPort":int(a[3]),"host":a[4],"agencyId":a[5],"orgId":a[6],"spaceId":a[7],"ownerUserId":a[8],"ownerEmail":a[9],"createdAt":a[10],"updatedAt":a[11]}))' \
-    "$SLUG" "$INDEX" "$WEB_PORT" "$API_PORT" "$PUBLIC_HOST" "$AGENCY_ID" "$ORG_ID" "$SPACE_ID" "$USER_ID" "$OWNER_EMAIL" "$created" "$now")"
-  run python3 -I "$HELPER" registry-put "$REGISTRY" "$entry"
+  if [[ ! -f "$CADDYFILE" ]]; then
+    $DRY_RUN || fail "${CADDYFILE} not found; install Caddy and add this line to it: import ${sites}/*.caddy"
+    warn "${CADDYFILE} not found on this machine; a real run needs it with the line: import ${sites}/*.caddy"
+    return
+  fi
+  grep -Eq "^[[:space:]]*import[[:space:]]+$(regex_escape "$sites")/\\*\\.caddy([[:space:]]|$)" "$CADDYFILE" \
+    || fail "${CADDYFILE} does not import the site files, so https://<slug>.${BASE_DOMAIN} would never be served. Add this line to it (at the top level, outside any site block) and run \`systemctl reload caddy\`:
+    import ${sites}/*.caddy"
 }
 
 cmd_add() {
   [[ -n "$BASE_DOMAIN" ]] || fail "set BASE_DOMAIN in ${GLOBAL_ENV} (e.g. BASE_DOMAIN=agents.hirejefa.com)"
+  check_caddy_import
   set_instance "$1"
   if [[ ! -f "$INPUT_FILE" ]]; then
     render "${TEMPLATES}/agency.env.example" "SLUG=${SLUG}" | write_file "$INPUT_FILE" 0600
@@ -534,7 +584,9 @@ cmd_add() {
   load_kv "$INPUT_FILE"
   require_input
   PUBLIC_HOST="${PUBLIC_HOST:-${SLUG}.${BASE_DOMAIN}}"
+  ensure_root_dirs
   allocate_ports
+  registry_put provisioning
   ENROLLMENT_ORG_ID="$(env_get AUTH_ENROLLMENT_ORGANIZATION_ID "$ENV_FILE")"
 
   note "1/7 files for ${PROJECT} in ${DIR} (web 127.0.0.1:${WEB_PORT}, api 127.0.0.1:${API_PORT})"
@@ -567,7 +619,7 @@ cmd_add() {
 
   note "7/7 Caddy site and registry"
   write_caddy_site
-  register
+  registry_put ready
   say "Done: https://${PUBLIC_HOST} (project ${PROJECT}, web port ${WEB_PORT})."
   say "DNS for ${PUBLIC_HOST} must point at this host; Caddy fetches the certificate on first request."
 }
@@ -575,7 +627,7 @@ cmd_add() {
 # --- update-all -------------------------------------------------------------------------------
 
 cmd_update_all() {
-  local tag="" slug deployed api_port
+  local tag="" slug deployed api_port skipped=()
   while (($#)); do
     case "$1" in
       --tag)
@@ -595,14 +647,30 @@ cmd_update_all() {
       continue
     fi
     note "updating ${PROJECT} to ${RAKAZO_IMAGE}:${RAKAZO_IMAGE_TAG}"
+    # The migrate step must know which migrations the running release shipped with. Without the
+    # api container that list is unknown, and an empty list would make migrate treat the database
+    # as new, so such an instance is left as it is.
+    if ! $DRY_RUN && ! api_running; then
+      warn "skipping ${slug}: its api container is not running, so the deployed migrations are unknown. Start it (${COMPOSE[*]} up -d api) and run update-all again"
+      skipped+=("$slug")
+      continue
+    fi
+    deployed="$(deployed_migrations)"
+    if [[ -z "$deployed" ]]; then
+      warn "skipping ${slug}: the running api lists no migrations under /app/packages/db/prisma/migrations"
+      skipped+=("$slug")
+      continue
+    fi
     run install -m 0644 "$COMPOSE_SRC" "$COMPOSE_FILE"
     run install -m 0644 "${TEMPLATES}/docker-compose.override.yml" "$OVERRIDE_FILE"
-    deployed="$(deployed_migrations)"
     run sed -i "s|^RAKAZO_IMAGE_TAG=.*|RAKAZO_IMAGE_TAG=${RAKAZO_IMAGE_TAG}|" "$ENV_FILE"
     migrate_and_start "$deployed"
     api_port="$(env_get RAKAZO_API_PORT "$ENV_FILE")"
     run curl -fsS -o /dev/null "http://127.0.0.1:${api_port:-3100}/health"
   done < <(helper registry-slugs "$REGISTRY")
+  if ((${#skipped[@]})); then
+    fail "not updated: ${skipped[*]} (see the warnings above); every other instance runs ${RAKAZO_IMAGE}:${RAKAZO_IMAGE_TAG}"
+  fi
   say "All instances updated to ${RAKAZO_IMAGE}:${RAKAZO_IMAGE_TAG}."
 }
 
@@ -630,11 +698,21 @@ cmd_remove() {
     run rm -f "$SITE_FILE"
     reload_caddy
   fi
-  run mkdir -p "$archive"
+  ensure_root_dirs
+  run install -d -m 0700 "$archive"
   for volume in pgdata appdata; do
-    # tar from a throwaway container: the volumes belong to Docker, not the host filesystem.
+    # Only a volume that exists is archived: `docker run -v` would otherwise create an empty one
+    # and the archive would look like a backup. tar from a throwaway container: the volumes belong
+    # to Docker, not the host filesystem.
+    if $DRY_RUN; then
+      note "a real run archives ${PROJECT}_${volume} only if docker volume inspect finds it"
+    elif ! docker volume inspect "${PROJECT}_${volume}" >/dev/null 2>&1; then
+      warn "volume ${PROJECT}_${volume} does not exist; nothing to archive for ${volume}"
+      continue
+    fi
     run docker run --rm -v "${PROJECT}_${volume}:/data:ro" -v "${archive}:/backup" \
       busybox:1 tar czf "/backup/${volume}.tgz" -C /data .
+    run chmod 0600 "${archive}/${volume}.tgz"
   done
   if [[ -d "$DIR" ]]; then run cp -a "$DIR" "${archive}/config"; fi
   run python3 -I "$HELPER" registry-del "$REGISTRY" "$SLUG"
