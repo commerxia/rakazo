@@ -24,12 +24,15 @@ export function configuredVexaMeeting(source: NodeJS.ProcessEnv) {
   }
   const webhookSecret = source.MEETING_WEBHOOK_SECRET?.trim() || undefined;
   const language = source.MEETING_VEXA_LANGUAGE?.trim() || undefined;
+  // One display name for every bot the deployment sends, so hosts see the same guest each time.
+  const botName = source.MEETING_VEXA_BOT_NAME?.trim() || undefined;
   const deleteAfterImport = source.MEETING_VEXA_DELETE_AFTER_IMPORT?.trim() === "true";
   const meeting = new VexaMeetingProvider({
     origin: url.href.replace(/\/$/, ""),
     apiKey,
     webhookSecret,
     language,
+    botName,
     deleteAfterImport,
   });
   return { meeting };

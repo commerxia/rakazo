@@ -72,6 +72,8 @@ export interface VexaMeetingConfig {
   apiKey: string;
   webhookSecret?: string;
   language?: string;
+  /** Overrides the Rakazo bot's name as the meeting guest's display name. */
+  botName?: string;
   deleteAfterImport?: boolean;
   fetch?: typeof fetch;
 }
@@ -128,7 +130,7 @@ export class VexaMeetingProvider implements MeetingProvider {
     const response = await this.call("bots", signal, "POST", {
       platform,
       native_meeting_id: nativeMeetingId,
-      bot_name: input.botName.slice(0, 100),
+      bot_name: (this.options.botName ?? input.botName).slice(0, 100),
       ...(this.config.language ? { language: this.config.language } : {}),
       transcribe_enabled: true,
     });
