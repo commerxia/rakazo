@@ -3,6 +3,7 @@ import { mcpOAuthAppReturnUrl } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { takeConnectOnSignInReturn } from "../../lib/auth/connect-on-sign-in";
 import { MCP_OAUTH_CHANNEL } from "../../lib/integrations/mcp-connect";
 import { createSpaceRpc, rpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -19,6 +20,8 @@ export function McpOAuthCallbackPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const handledState = useRef<string | null>(null);
+  // A sign-in the SSO landing started goes on to where that sign-in was going.
+  const returnTo = useRef<string | null>(null);
   useEffect(() => {
     const appReturn = mcpOAuthAppReturnUrl(params);
     if (appReturn) {
@@ -39,6 +42,7 @@ export function McpOAuthCallbackPage() {
     }
     if (handledState.current === state) return;
     handledState.current = state;
+    returnTo.current = takeConnectOnSignInReturn(state);
     // The sign-in finishes in the Space that began it, which another tab may since have left.
     const spaceKey = `${POPUP_NAME}:${state}`;
     let spaceId: string | null = null;
@@ -75,7 +79,7 @@ export function McpOAuthCallbackPage() {
           window.close();
           return;
         }
-        navigate("/app?mcp_oauth=connected", { replace: true });
+        navigate(returnTo.current ?? "/app?mcp_oauth=connected", { replace: true });
       })
       .catch((err: unknown) => {
         forget();
@@ -97,7 +101,11 @@ export function McpOAuthCallbackPage() {
         </div>
         {error ? <p className="mt-2 max-w-md text-body text-muted-foreground">{error}</p> : null}
         {showReturn ? (
-          <Button type="button" className="mt-5" onClick={() => navigate("/app")}>
+          <Button
+            type="button"
+            className="mt-5"
+            onClick={() => navigate(returnTo.current ?? "/app")}
+          >
             <Trans>Return to Rakazo</Trans>
           </Button>
         ) : (

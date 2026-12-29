@@ -24,6 +24,7 @@ import { authClient } from "../../lib/auth/auth";
 import type { AuthCapabilities } from "../../lib/auth/auth-capabilities";
 import { fetchAuthCapabilities } from "../../lib/auth/auth-capabilities";
 import { beforeEmailSignIn, runSsoFlow } from "../../lib/auth/browser-sign-in";
+import { CONNECT_ON_SIGN_IN_PATH, connectOnSignInLanding } from "../../lib/auth/connect-on-sign-in";
 import {
   readFirstAccountSetupToken,
   storeFirstAccountSetupToken,
@@ -404,17 +405,27 @@ export function AuthPage({
 
   async function signInWithProvider(provider: string) {
     setError(null);
+    // JEFA fork: an SSO sign-in lands on a page that may sign in to a connector before the app.
+    const landing = (destination: string) =>
+      provider === "oidc" ? connectOnSignInLanding(destination) : destination;
     try {
       const result = await runSsoFlow(
         (disableRedirect, callbackURL) =>
           authClient.signIn.social({
             disableRedirect,
             provider,
-            newUserCallbackURL: callbackURL(newAccountDestination(next)),
-            callbackURL: callbackURL(next ?? "/app"),
+            newUserCallbackURL: callbackURL(landing(newAccountDestination(next))),
+            callbackURL: callbackURL(landing(next ?? "/app")),
             errorCallbackURL: callbackURL(at ? `${at}${nextQuery}` : "/sign-in"),
           }),
-        ["/app", "/onboarding", "/integrations/setup", "/sign-in", ...(next ? [next] : [])],
+        [
+          "/app",
+          "/onboarding",
+          "/integrations/setup",
+          "/sign-in",
+          CONNECT_ON_SIGN_IN_PATH,
+          ...(next ? [next] : []),
+        ],
       );
       if (result.error?.status === 429) {
         setError(t`Too many sign-in attempts. Wait a moment before trying again.`);

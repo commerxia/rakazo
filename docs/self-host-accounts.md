@@ -480,6 +480,26 @@ account again. If deletion stops after removing the last workspace, an operator 
 [resume account deletion](./self-host.md) with the admin CLI. The command requires the
 database job runner (`WAKEUP_DRIVER=graphile`).
 
+### Connect a connector at the first sign-in
+
+JEFA fork. `RAKAZO_CONNECT_ON_SIGNIN_ORIGINS` sends a newly signed-in member through a
+connector's OAuth before the app opens. List the HTTPS origins of the MCP servers whose
+connectors every member needs, comma-separated, for example `https://www.hirejefa.com`.
+
+After an SSO sign-in the web app asks the API which of the member's own connectors at those
+origins hold no working grant (the rows `RAKAZO_DEFAULT_PLUGINS` installed at enrollment, or any
+the member added), waits up to ten seconds for enrollment to finish installing them, and sends
+the tab to the first one's consent page. The OAuth callback then opens the app where the sign-in
+was going. A member whose connector is already signed in sees no detour; one who skips the
+page, or whose connector was not installed in time, finds it in the **Needs you** list and is
+sent through it at the next sign-in. The desktop app signs in through its own window instead of
+leaving the page. Leave the setting empty to open the app straight away.
+
+Keep the SSO scopes at `openid email profile`: the connector's own sign-in is where the member
+grants the MCP scopes, once, and its tokens live only with the connector. When a fresh sign-in
+replaces a grant the connector still holds, its old refresh token is revoked at the issuer
+(RFC 7009) so only one grant stays live.
+
 ## Google and Apple sign-in
 
 To offer Google sign-in alone, set `AUTH_PASSWORD_ENABLED=false` and configure just the Google

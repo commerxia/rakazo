@@ -1,10 +1,10 @@
 import type { Actor } from "@rakazo/contracts";
-import { AttentionListOutputSchema } from "@rakazo/contracts";
+import { AttentionListOutputSchema, SignInConnectorsOutputSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { currentDbContext } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type { AttentionDeps } from "./attention.js";
-import { listAttention } from "./attention.js";
+import { listAttention, listSignInConnectors } from "./attention.js";
 
 const actor: Actor = {
   spaceId: "space-1",
@@ -291,5 +291,177 @@ describe("listAttention", () => {
     const { items } = await listAttention(deps(prisma, "connected"), actor);
 
     expect(items.some((item) => item.kind === "connector")).toBe(false);
+  });
+});
+
+describe("listSignInConnectors", () => {
+  type Server = {
+    id: string;
+    name: string;
+    endpoint: string;
+    secretId: string | null;
+    spaces: string[];
+  };
+  const jefa = "https://www.hirejefa.com";
+
+  /** Servers per Space, and a sealed secret whose OAuth state is what `statusOf` says. */
+  function connectorPrisma(servers: Server[]) {
+    const spaceOf = () => {
+      const context = currentDbContext();
+      return context?.kind === "tenant" ? context.spaceId : undefined;
+    };
+    const serverWheres: Array<Record<string, unknown>> = [];
+    const prisma = {
+      spaceMember: {
+        findUnique: vi.fn(async () => ({ organizationId: "org-1", member: { role: "member" } })),
+        findMany: vi.fn(async () => [
+          { spaceId: "space-1", role: "owner", space: { name: "Home" } },
+          { spaceId: "space-2", role: "member", space: { name: "Team" } },
+        ]),
+      },
+      mcpServer: {
+        findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+          serverWheres.push(where);
+          const space = spaceOf();
+          return servers
+            .filter((server) => space !== undefined && server.spaces.includes(space))
+            .map(({ spaces: _spaces, ...server }) => ({
+              ...server,
+              updatedAt: new Date("2026-12-23T09:00:00.000Z"),
+            }));
+        }),
+      },
+      secret: {
+        findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+          where.id.in.map((id) => ({ id, ciphertext: `sealed:${id}` })),
+        ),
+      },
+    };
+    return { prisma: prisma as unknown as PrismaClient, serverWheres };
+  }
+
+  function connectorDeps(
+    prisma: PrismaClient,
+    statusOf: (secretId: string | undefined) => "none" | "connected" | "reconnect",
+  ) {
+    const summaryForCiphertext = vi.fn(
+      async (_ciphertext: string | undefined, secretId: string | undefined) => ({
+        status: statusOf(secretId),
+      }),
+    );
+    return {
+      deps: { prisma, mcpOAuth: { summaryForCiphertext } } as unknown as AttentionDeps,
+      summaryForCiphertext,
+    };
+  }
+
+  it("reports nothing to wait for when the deployment names no origin", async () => {
+    const { prisma, serverWheres } = connectorPrisma([]);
+    const { deps, summaryForCiphertext } = connectorDeps(prisma, () => "none");
+
+    const output = await listSignInConnectors(deps, actor, []);
+
+    expect(output).toEqual({ configured: false, connectors: [], pending: false });
+    expect(serverWheres).toEqual([]);
+    expect(summaryForCiphertext).not.toHaveBeenCalled();
+  });
+
+  it("lists a connector at a configured origin that was never signed in, once across Spaces", async () => {
+    const { prisma, serverWheres } = connectorPrisma([
+      {
+        id: "server-jefa",
+        name: "JEFA",
+        endpoint: `${jefa}/api/mcp/agent`,
+        secretId: null,
+        spaces: ["space-1", "space-2"],
+      },
+      {
+        id: "server-linear",
+        name: "Linear",
+        endpoint: "https://mcp.linear.example/sse",
+        secretId: null,
+        spaces: ["space-1"],
+      },
+    ]);
+    const { deps } = connectorDeps(prisma, () => "none");
+
+    const output = await listSignInConnectors(deps, actor, [jefa]);
+
+    expect(SignInConnectorsOutputSchema.parse(output)).toEqual(output);
+    expect(output).toEqual({
+      configured: true,
+      connectors: [
+        {
+          serverId: "server-jefa",
+          spaceId: "space-1",
+          name: "JEFA",
+          endpoint: `${jefa}/api/mcp/agent`,
+        },
+      ],
+      pending: false,
+    });
+    // Servers without a stored credential are the ones that need the sign-in, so they are read too.
+    expect(serverWheres[0]).toMatchObject({ userId: "user-1", enabled: true });
+    expect(serverWheres[0]).not.toHaveProperty("secretId");
+  });
+
+  it("lists a connector whose grant was lost and leaves a connected one alone", async () => {
+    const { prisma } = connectorPrisma([
+      {
+        id: "server-jefa",
+        name: "JEFA",
+        endpoint: `${jefa}/api/mcp/agent`,
+        secretId: "secret-jefa",
+        spaces: ["space-1"],
+      },
+      {
+        id: "server-jefa-2",
+        name: "JEFA (ops)",
+        endpoint: `${jefa}/api/mcp/ops`,
+        secretId: "secret-ops",
+        spaces: ["space-2"],
+      },
+    ]);
+    const { deps, summaryForCiphertext } = connectorDeps(prisma, (secretId) =>
+      secretId === "secret-jefa" ? "connected" : "reconnect",
+    );
+
+    const output = await listSignInConnectors(deps, actor, [jefa]);
+
+    expect(output.connectors.map((connector) => connector.serverId)).toEqual(["server-jefa-2"]);
+    expect(output.pending).toBe(false);
+    expect(summaryForCiphertext).toHaveBeenCalledWith(
+      "sealed:secret-jefa",
+      "secret-jefa",
+      `${jefa}/api/mcp/agent`,
+    );
+  });
+
+  it("says a configured origin is pending while no connector exists there yet", async () => {
+    const { prisma } = connectorPrisma([
+      {
+        id: "server-linear",
+        name: "Linear",
+        endpoint: "https://mcp.linear.example/sse",
+        secretId: null,
+        spaces: ["space-1"],
+      },
+    ]);
+    const { deps } = connectorDeps(prisma, () => "none");
+
+    const output = await listSignInConnectors(deps, actor, [jefa, "https://mcp.linear.example"]);
+
+    expect(output).toEqual({
+      configured: true,
+      connectors: [
+        {
+          serverId: "server-linear",
+          spaceId: "space-1",
+          name: "Linear",
+          endpoint: "https://mcp.linear.example/sse",
+        },
+      ],
+      pending: true,
+    });
   });
 });

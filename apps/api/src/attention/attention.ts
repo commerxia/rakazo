@@ -1,10 +1,11 @@
-import type { McpOAuthBroker } from "@rakazo/adapters";
+import type { McpOAuthBroker, McpOAuthSummary } from "@rakazo/adapters";
 import type {
   Actor,
   AttentionItem,
   AttentionListOutput,
   AttentionOption,
   MessageBlock,
+  SignInConnectorsOutput,
 } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
@@ -217,12 +218,23 @@ function cardContent(
   };
 }
 
-/** The member's own remote servers whose OAuth grant was lost: signing in again restores them. */
-async function connectorsNeedingSignIn(
+type OwnRemoteServer = {
+  id: string;
+  name: string;
+  endpoint: string;
+  updatedAt: Date;
+  status: McpOAuthSummary["status"];
+};
+
+/**
+ * The member's own enabled remote servers in `scope`, each with the state of its OAuth grant.
+ * `withoutCredential` also lists servers that have never been signed in to, which hold no secret.
+ */
+async function ownRemoteServers(
   deps: AttentionDeps,
   scope: Scope,
-  membership: Membership,
-): Promise<AttentionItem[]> {
+  withoutCredential: boolean,
+): Promise<OwnRemoteServer[]> {
   const servers = await deps.prisma.mcpServer.findMany({
     where: {
       ...mcpServerIn(scope),
@@ -230,31 +242,51 @@ async function connectorsNeedingSignIn(
       organizationId: null,
       enabled: true,
       endpoint: { not: null },
-      secretId: { not: null },
+      ...(withoutCredential ? {} : { secretId: { not: null } }),
     },
     select: { id: true, name: true, endpoint: true, secretId: true, updatedAt: true },
   });
   if (servers.length === 0) return [];
-  const secrets = await deps.prisma.secret.findMany({
-    where: {
-      id: { in: servers.flatMap((server) => (server.secretId ? [server.secretId] : [])) },
-      ...serverSecretIn(scope),
-    },
-    select: { id: true, ciphertext: true },
-  });
+  const secretIds = servers.flatMap((server) => (server.secretId ? [server.secretId] : []));
+  const secrets = secretIds.length
+    ? await deps.prisma.secret.findMany({
+        where: { id: { in: secretIds }, ...serverSecretIn(scope) },
+        select: { id: true, ciphertext: true },
+      })
+    : [];
   const ciphertextById = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
-  const items: AttentionItem[] = [];
+  const listed: OwnRemoteServer[] = [];
   for (const server of servers) {
+    if (!server.endpoint) continue;
     const ciphertext = server.secretId ? ciphertextById.get(server.secretId) : undefined;
-    if (!ciphertext) continue;
+    if (!ciphertext && !withoutCredential) continue;
     const summary = await deps.mcpOAuth.summaryForCiphertext(
       ciphertext,
       server.secretId ?? undefined,
       server.endpoint,
     );
-    if (summary.status !== "reconnect") continue;
-    items.push({
-      kind: "connector",
+    listed.push({
+      id: server.id,
+      name: server.name,
+      endpoint: server.endpoint,
+      updatedAt: server.updatedAt,
+      status: summary.status,
+    });
+  }
+  return listed;
+}
+
+/** The member's own remote servers whose OAuth grant was lost: signing in again restores them. */
+async function connectorsNeedingSignIn(
+  deps: AttentionDeps,
+  scope: Scope,
+  membership: Membership,
+): Promise<AttentionItem[]> {
+  const servers = await ownRemoteServers(deps, scope, false);
+  return servers
+    .filter((server) => server.status === "reconnect")
+    .map((server) => ({
+      kind: "connector" as const,
       id: `connector:${server.id}`,
       spaceId: scope.spaceId,
       spaceName: membership.spaceName,
@@ -262,9 +294,61 @@ async function connectorsNeedingSignIn(
       title: server.name,
       serverId: server.id,
       href: `/app?mcp=${encodeURIComponent(server.id)}`,
-    });
-  }
-  return items;
+    }));
+}
+
+/** One stored address that does not parse must not fail the list, so this never throws. */
+function originOf(endpoint: string): string | undefined {
+  return URL.canParse(endpoint) ? new URL(endpoint).origin : undefined;
+}
+
+/**
+ * JEFA fork: the connectors at `origins` (RAKAZO_CONNECT_ON_SIGNIN_ORIGINS) the member has not
+ * signed in to, across the Spaces they belong to. The web app sends a person who has just signed
+ * in through the first one's OAuth before opening the app. A server shared across Spaces is
+ * listed once, with the first Space it was found in. `pending` says an origin has no connector
+ * at all yet: enrollment installs the default plugins after the sign-in returns, so the caller
+ * may wait a moment and ask again.
+ */
+export async function listSignInConnectors(
+  deps: AttentionDeps,
+  actor: Actor,
+  origins: readonly string[],
+): Promise<SignInConnectorsOutput> {
+  if (origins.length === 0) return { configured: false, connectors: [], pending: false };
+  const memberships = await listMemberships(deps.prisma, actor);
+  const perSpace = await Promise.all(
+    memberships.map((membership) => {
+      const scope = { spaceId: membership.spaceId, userId: actor.userId };
+      return runAsTenant(scope, async () =>
+        (await ownRemoteServers(deps, scope, true))
+          .filter((server) => {
+            const origin = originOf(server.endpoint);
+            return origin !== undefined && origins.includes(origin);
+          })
+          .map((server) => ({ ...server, spaceId: scope.spaceId })),
+      );
+    }),
+  );
+  const seen = new Set<string>();
+  const found = perSpace.flat().filter((server) => {
+    if (seen.has(server.id)) return false;
+    seen.add(server.id);
+    return true;
+  });
+  const present = new Set(found.map((server) => originOf(server.endpoint)));
+  return {
+    configured: true,
+    connectors: found
+      .filter((server) => server.status !== "connected")
+      .map((server) => ({
+        serverId: server.id,
+        spaceId: server.spaceId,
+        name: server.name,
+        endpoint: server.endpoint,
+      })),
+    pending: origins.some((origin) => !present.has(origin)),
+  };
 }
 
 /** A server shared across Spaces needs one sign-in, so it is listed once. */

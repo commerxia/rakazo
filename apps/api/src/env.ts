@@ -174,6 +174,12 @@ export interface AppEnv extends MessagingEnvironmentValues {
   links: DeploymentLinks;
   /** JEFA fork: plugin sources (GitHub URLs) installed for every person on first login (RAKAZO_DEFAULT_PLUGINS). */
   defaultPlugins: string[];
+  /**
+   * JEFA fork: HTTPS origins of MCP servers a member must be signed in to before the app opens
+   * (RAKAZO_CONNECT_ON_SIGNIN_ORIGINS). After an SSO sign-in the web app sends the person through
+   * the connector's OAuth once, so the first chat already has its tools.
+   */
+  connectOnSignInOrigins: string[];
   pluginShareCardsUrl: string | undefined;
   pipedreamClientId: string | undefined;
   pipedreamClientSecret: string | undefined;
@@ -487,6 +493,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       .split(",")
       .map((entry) => entry.trim())
       .filter(Boolean),
+    connectOnSignInOrigins: connectOnSignInOrigins(source.RAKAZO_CONNECT_ON_SIGNIN_ORIGINS),
     pluginShareCardsUrl: optional(source.PLUGIN_SHARE_CARDS_URL),
     pipedreamClientId: optional(source.PIPEDREAM_CLIENT_ID),
     pipedreamClientSecret: optional(source.PIPEDREAM_CLIENT_SECRET),
@@ -633,6 +640,27 @@ function updaterUrlFromEnv(raw: string | undefined): string | undefined {
     throw new Error("RAKAZO_UPDATER_URL must be an http:// or https:// URL.");
   }
   return value.replace(/\/+$/, "");
+}
+
+/** Comma- or space-separated HTTPS origins; a path, query, port-less typo or http entry is a configuration error. */
+export function connectOnSignInOrigins(value: string | undefined): string[] {
+  const origins = new Set<string>();
+  for (const entry of (value ?? "").split(/[\s,]+/).filter(Boolean)) {
+    const url = URL.canParse(entry) ? new URL(entry) : undefined;
+    if (
+      url?.protocol !== "https:" ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password
+    )
+      throw new Error(
+        "RAKAZO_CONNECT_ON_SIGNIN_ORIGINS lists https origins such as https://www.hirejefa.com, separated by commas",
+      );
+    origins.add(url.origin);
+  }
+  return [...origins];
 }
 
 function optional(value: string | undefined): string | undefined {

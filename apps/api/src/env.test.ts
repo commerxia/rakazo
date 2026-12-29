@@ -882,3 +882,29 @@ describe("RAKAZO_LINKS_JSON", () => {
     );
   });
 });
+
+describe("RAKAZO_CONNECT_ON_SIGNIN_ORIGINS", () => {
+  it("reads https origins, once each, and none when unset", () => {
+    expect(loadEnv(base).connectOnSignInOrigins).toEqual([]);
+    expect(
+      loadEnv({
+        ...base,
+        RAKAZO_CONNECT_ON_SIGNIN_ORIGINS:
+          "https://www.hirejefa.com, https://www.hirejefa.com/ https://mcp.example.com:8443",
+      }).connectOnSignInOrigins,
+    ).toEqual(["https://www.hirejefa.com", "https://mcp.example.com:8443"]);
+  });
+
+  it("refuses an origin with a path, a query, credentials or cleartext", () => {
+    for (const value of [
+      "https://www.hirejefa.com/api/mcp/agent",
+      "https://www.hirejefa.com/?x=1",
+      "https://user:pass@www.hirejefa.com",
+      "http://www.hirejefa.com",
+      "hirejefa.com",
+    ])
+      expect(() => loadEnv({ ...base, RAKAZO_CONNECT_ON_SIGNIN_ORIGINS: value })).toThrow(
+        /RAKAZO_CONNECT_ON_SIGNIN_ORIGINS lists https origins/,
+      );
+  });
+});

@@ -246,6 +246,8 @@ export interface RouterDeps {
     mcpAllowPrivateEndpoint?: boolean;
     /** JEFA: plugin sources installed for a new member on their first bot. */
     defaultPlugins?: string[];
+    /** JEFA: MCP server origins a member signs in to right after SSO, before the app opens. */
+    connectOnSignInOrigins?: string[];
     desktopHostChoiceEnabled?: boolean;
     computerSettingsEnabled?: boolean;
     browserSyncEnabled?: boolean;
@@ -343,6 +345,7 @@ export function routerEnv(env: AppEnv): RouterDeps["env"] {
     pluginShareCardsUrl: env.pluginShareCardsUrl,
     mcpAllowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
     defaultPlugins: env.defaultPlugins,
+    connectOnSignInOrigins: env.connectOnSignInOrigins,
     desktopHostChoiceEnabled: Boolean(env.desktopStackToken),
     computerSettingsEnabled: env.computerSettingsEnabled,
     browserSyncEnabled: env.browserSyncEnabled,
