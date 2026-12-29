@@ -43,6 +43,7 @@ import { InstalledConnectorProvider } from "../../integrations/installed-connect
 import { IntegrationProviderSettings } from "../../integrations/integration-provider-settings.js";
 import { McpEventClient } from "../../mcp/events/event-client.js";
 import { McpConnector, mcpStdioOptionsFromEnv } from "../../mcp/mcp-connector.js";
+import { parseMcpContextHeaderOrigins } from "../../mcp/mcp-request-context.js";
 import { McpOAuthBroker } from "../../mcp/oauth/mcp-oauth.js";
 import type { McpOAuthDefaultClients } from "../../mcp/oauth/mcp-oauth-default-clients.js";
 import {
@@ -122,6 +123,8 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues, DigitalOceanE
   mcpAllowPrivateEndpoint: boolean;
   /** Clients registered for every user, keyed by authorization server (MCP_OAUTH_DEFAULT_CLIENTS). */
   mcpOAuthDefaultClients: McpOAuthDefaultClients;
+  /** MCP origins told who set a run going and its id (RAKAZO_MCP_CONTEXT_HEADER_ORIGINS). */
+  mcpContextHeaderOrigins: string[];
   deploymentLabs: LabFeature[];
   phoneCallsEnabled: boolean;
   browserSyncEnabled?: boolean;
@@ -162,6 +165,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     mcpStdio: mcpStdioOptionsFromEnv(source),
     mcpAllowPrivateEndpoint: source.MCP_ALLOW_PRIVATE_ENDPOINT === "true",
     mcpOAuthDefaultClients: parseMcpOAuthDefaultClients(source.MCP_OAUTH_DEFAULT_CLIENTS),
+    mcpContextHeaderOrigins: parseMcpContextHeaderOrigins(source.RAKAZO_MCP_CONTEXT_HEADER_ORIGINS),
     pipedreamClientId: source.PIPEDREAM_CLIENT_ID,
     pipedreamClientSecret: source.PIPEDREAM_CLIENT_SECRET,
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
@@ -224,6 +228,7 @@ export function createConnectorRuntime(
       network,
       events: deps.events,
       allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
+      contextHeaderOrigins: env.mcpContextHeaderOrigins,
     },
     mcpOAuth,
   );

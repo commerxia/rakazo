@@ -31,6 +31,7 @@ function previousWorkerValues(source: NodeJS.ProcessEnv) {
     mcpStdio: mcpStdioOptionsFromEnv(source),
     mcpAllowPrivateEndpoint: source.MCP_ALLOW_PRIVATE_ENDPOINT === "true",
     mcpOAuthDefaultClients: {},
+    mcpContextHeaderOrigins: [],
     pipedreamClientId: source.PIPEDREAM_CLIENT_ID,
     pipedreamClientSecret: source.PIPEDREAM_CLIENT_SECRET,
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,

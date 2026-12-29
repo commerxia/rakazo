@@ -23,6 +23,7 @@ import {
   isNpxCommand,
   parseNpxLaunch,
 } from "../mcp-package-installer.js";
+import { mcpRequestContextFor, withMcpRequestContext } from "../mcp-request-context.js";
 import type { McpServerHealthUpdate } from "../mcp-server-health.js";
 import { recordMcpServerHealth } from "../mcp-server-health.js";
 import { McpSession, mcpStdioRefusal } from "../mcp-transport.js";
@@ -115,6 +116,8 @@ export type McpConnectorOptions = {
   credentialTempRoot?: string;
   /** How long a run waits for one server's tool list; 0 waits for the transport's own timeouts. */
   discoveryTimeoutMs?: number;
+  /** Origins told who set the run going and its id on every request (mcp-request-context.ts). */
+  contextHeaderOrigins?: readonly string[];
 };
 
 /** Redact complete credential documents and values a process may quote separately. */
@@ -432,6 +435,19 @@ export class McpSessions {
     context: AdapterContext,
     use: (session: McpSession) => Promise<T>,
     options: { recordHealth?: boolean; sendsSessionId?: boolean } = {},
+  ): Promise<T> {
+    // The session is shared across runs, so every request it sends for this caller (connecting,
+    // listing, calling, reading) finds the current run's context here, not in the session.
+    return withMcpRequestContext(mcpRequestContextFor(context), () =>
+      this.withSessionInContext(server, context, use, options),
+    );
+  }
+
+  private async withSessionInContext<T>(
+    server: McpServer,
+    context: AdapterContext,
+    use: (session: McpSession) => Promise<T>,
+    options: { recordHealth?: boolean; sendsSessionId?: boolean },
   ): Promise<T> {
     const sessionKey = this.sessionKey(server, context);
     let retriedRotation = false;
@@ -864,7 +880,7 @@ export class McpSessions {
             },
             transport: server.transport === "sse" ? "sse" : "streamable-http",
             allowLegacySse: server.transport === "sse",
-            headerPolicy: { headers },
+            headerPolicy: { headers, contextHeaderOrigins: this.options.contextHeaderOrigins },
             fallbackToSse: false,
             authProvider,
             network: this.options.network,

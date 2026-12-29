@@ -11,6 +11,7 @@ import {
   expandSkillReferencesInPrompt,
   isMessagingChannelRun,
   messagingChannelId,
+  runInvocation,
 } from "@rakazo/core";
 import {
   connectionListIn,
@@ -524,7 +525,8 @@ export async function connectRun(
 ) {
   const { executorDeps } = services;
   const { deps, run, runId, fence, computerLease, lease } = hold;
-  const { bot, configuredMemory, privateMemberUserId, storedConnections, thread } = parts.records;
+  const { bot, configuredMemory, privateMemberUserId, sourceMessage, storedConnections, thread } =
+    parts.records;
   const runAbortController = new AbortController();
   const toolAbortController = new AbortController();
   hold.abort.controller = runAbortController;
@@ -554,6 +556,7 @@ export async function connectRun(
     userId: run.userId,
     botId: bot.id,
     runId,
+    invocation: runInvocation(run.trigger, sourceMessage?.role),
     screenLeaseId: screenLeaseIdForRun(computerLease, runId, fence),
     signal: AbortSignal.any([runAbortController.signal, toolAbortController.signal]),
     ...connectedContext(connectedPlugins),

@@ -9,6 +9,9 @@ export interface AdapterContext {
   userId: string;
   botId?: string;
   runId?: string;
+  /** What set the run going: a member asking in chat (`person`) or automation (`routine`).
+   * Remote tool servers that log usage learn it; see mcp-request-context.ts. */
+  invocation?: "person" | "routine";
   /** A stored route selects by identity, so discovery may include colliding display names. */
   pinnedWatch?: boolean;
   /** Opaque fence for releasing a graphical screen without tearing down its replacement. */

@@ -221,6 +221,22 @@ export function isConversationalRun(trigger: string | null | undefined): boolean
 }
 
 /**
+ * Who set a run going, as a tool server logging usage wants it. `person` only for a member's own
+ * chat message: a message in the bot's chat, one from a connected chat app, or the member's
+ * follow-up (an answer to a question steers the run that asked, so it keeps that run's value).
+ * Everything else (schedules, check-ins, tickets, webhooks, bot messages, helpers, reactions,
+ * system follow-ups) is `routine`.
+ */
+export function runInvocation(
+  trigger: string | null | undefined,
+  sourceMessageRole?: string | null,
+): "person" | "routine" {
+  if (trigger === "user" || trigger === "messaging") return "person";
+  if (trigger === "follow_up" && sourceMessageRole === "user") return "person";
+  return "routine";
+}
+
+/**
  * Whether a message joins a busy run as steering. A webhook delivery never does, nothing steers a
  * non-conversational run, and a connected chat's message steers only a run started from a connected
  * chat in the same channel (or both in the bot's direct chat); otherwise it waits for its own run.

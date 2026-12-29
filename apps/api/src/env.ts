@@ -17,6 +17,7 @@ import {
   mcpStdioOptionsFromEnv,
   messagingEnvFromProcess,
   openAiCompatAllowPublicHosts,
+  parseMcpContextHeaderOrigins,
   parseMcpOAuthDefaultClients,
   resolveCloudAgentProvider,
   resolveDeploymentModel,
@@ -220,6 +221,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   mcpAllowPrivateEndpoint: boolean;
   /** Clients registered for every user, keyed by authorization server (MCP_OAUTH_DEFAULT_CLIENTS). */
   mcpOAuthDefaultClients: McpOAuthDefaultClients;
+  /** MCP origins told who set a run going and its id (RAKAZO_MCP_CONTEXT_HEADER_ORIGINS). */
+  mcpContextHeaderOrigins: string[];
   port: number;
   gitSha: string | undefined;
   /** Oldest client build per kind the API still serves (RAKAZO_MIN_CLIENT_BUILD). */
@@ -528,6 +531,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     mcpStdio: mcpStdioOptionsFromEnv(source),
     mcpAllowPrivateEndpoint: source.MCP_ALLOW_PRIVATE_ENDPOINT === "true",
     mcpOAuthDefaultClients: parseMcpOAuthDefaultClients(source.MCP_OAUTH_DEFAULT_CLIENTS),
+    mcpContextHeaderOrigins: parseMcpContextHeaderOrigins(source.RAKAZO_MCP_CONTEXT_HEADER_ORIGINS),
     port: Number(source.API_PORT ?? 3100),
     gitSha: optional(source.GIT_SHA) ?? optional(source.RAKAZO_GIT_SHA),
     minimumClientBuilds: parseMinimumClientBuilds(source.RAKAZO_MIN_CLIENT_BUILD),

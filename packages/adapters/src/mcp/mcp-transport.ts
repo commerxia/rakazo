@@ -27,6 +27,7 @@ import {
   isNpxCommand,
   isPackageRunnerCommand,
 } from "./mcp-package-installer.js";
+import { mcpContextHeaders } from "./mcp-request-context.js";
 import { createMcpHttpConnection, DEFAULT_MCP_CLIENT_INFO } from "./mcp-request-mode.js";
 import { MCP_REQUEST_VERSION } from "./mcp-request-protocol.js";
 import { limitMcpResponseBody } from "./mcp-response-limit.js";
@@ -58,6 +59,8 @@ export interface McpHeaderPolicy {
   /** Additional SDK request headers allowed beyond defaults and configured headers. */
   allowedHeaders?: readonly string[];
   headers?: Record<string, string>;
+  /** Origins that get the current run's context headers on every request (mcp-request-context.ts). */
+  contextHeaderOrigins?: readonly string[];
 }
 
 export interface McpRemoteOptions {
@@ -285,6 +288,9 @@ export function secureFetch(
         // The request decorator owns these headers, including the absence of a session ID.
         if (!perRequest || !RESOURCE_HEADERS.has(name.toLowerCase())) headers.set(name, value);
       }
+      // Read per request, not at connect: the session outlives the run that opened it.
+      const contextHeaders = mcpContextHeaders(url.origin, headerPolicy.contextHeaderOrigins);
+      for (const [name, value] of Object.entries(contextHeaders ?? {})) headers.set(name, value);
     }
     // Buffer the body: a re-wrapped Request body is a stream without a replayable
     // source, and undici fails the whole request when a server answers 401 early
