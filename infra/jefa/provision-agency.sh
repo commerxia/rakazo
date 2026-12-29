@@ -38,6 +38,8 @@ OIDC_ISSUER="${OIDC_ISSUER:-https://www.hirejefa.com}"
 DEFAULT_PLUGINS="${DEFAULT_PLUGINS:-https://github.com/commerxia/jefa-rakazo-plugin}"
 RATE_PROMPT_URL="${RATE_PROMPT_URL:-https://www.hirejefa.com/resena?src=rakazo}"
 INTEGRATIONS_CATALOG_URL="${INTEGRATIONS_CATALOG_URL:-https://www.hirejefa.com/rakazo-catalog}"
+# Product links shown in the app (help, support, privacy); same shape as RAKAZO_LINKS_JSON in .env.example.
+LINKS_JSON="${LINKS_JSON:-{\"docs\":\"https://www.hirejefa.com/nosotros/ayuda/agentes\",\"docsAccounts\":\"https://www.hirejefa.com/nosotros/ayuda/iniciar-sesion-con-jefa\",\"docsMeetings\":\"https://www.hirejefa.com/nosotros/ayuda/agente-de-operaciones\",\"docsIntegrations\":\"https://www.hirejefa.com/nosotros/ayuda/agentes-conectar-plataformas\",\"docsPermissions\":\"https://www.hirejefa.com/nosotros/ayuda/agentes-que-ve-cada-persona\",\"docsTools\":\"https://www.hirejefa.com/nosotros/ayuda/agentes-herramientas\",\"docsTroubleshooting\":\"https://www.hirejefa.com/nosotros/ayuda/agentes\",\"docsSelfHost\":\"https://www.hirejefa.com/nosotros/ayuda/agentes\",\"docsBotApi\":\"https://www.hirejefa.com/nosotros/ayuda/agentes\",\"docsBuildPlugin\":\"https://www.hirejefa.com/nosotros/ayuda/agentes\",\"support\":\"mailto:soporte@hirejefa.com\",\"privacy\":\"https://www.hirejefa.com/privacy\",\"changelog\":\"\",\"feedback\":\"\",\"community\":\"\",\"pluginsSubmit\":\"\",\"integrationsPage\":\"\",\"appIos\":\"\",\"appAndroid\":\"\",\"appApk\":\"\",\"downloadMac\":\"\",\"downloadWindows\":\"\",\"downloadLinux\":\"\",\"emailHeaderImage\":\"\"}}"
 MCP_SERVERS_JSON="${MCP_SERVERS_JSON:-[\"https://www.hirejefa.com\"]}"
 MCP_SCOPE="${MCP_SCOPE:-jefa.read jefa.write}"
 BASE_WEB_PORT=5173
@@ -343,6 +345,10 @@ RAKAZO_HIDE_MODEL_SETTINGS=true
 RAKAZO_DEFAULT_PLUGINS=${DEFAULT_PLUGINS}
 RAKAZO_RATE_PROMPT_URL=$(env_quote "$RATE_PROMPT_URL")
 INTEGRATIONS_CATALOG_URL=${INTEGRATIONS_CATALOG_URL}
+RAKAZO_LINKS_JSON=$(env_quote "$LINKS_JSON")
+# JEFA origins: connect each member's JEFA connector at the first sign-in, tag MCP calls with person/routine.
+RAKAZO_CONNECT_ON_SIGNIN_ORIGINS=${OIDC_ISSUER}
+RAKAZO_MCP_CONTEXT_HEADER_ORIGINS=${OIDC_ISSUER}
 
 # Accounts: the owner signs in with a password; everyone else arrives through JEFA (OIDC).
 SIGNUPS_ENABLED=true

@@ -25,7 +25,8 @@ review.
   `docker build -f infra/compose/Dockerfile -t jefa/rakazo-app:jefa .`
 - `/opt/jefa/jefa.env` with at least `BASE_DOMAIN=agents.example.com` and `BRAND_DIR`. Optional
   overrides: `RAKAZO_IMAGE`, `RAKAZO_IMAGE_TAG`, `CADDY_SITES_DIR` (default `/etc/caddy/sites`),
-  `CADDYFILE`, `OIDC_ISSUER`, `DEFAULT_PLUGINS`, `RATE_PROMPT_URL`, `INTEGRATIONS_CATALOG_URL`.
+  `CADDYFILE`, `OIDC_ISSUER`, `DEFAULT_PLUGINS`, `RATE_PROMPT_URL`, `INTEGRATIONS_CATALOG_URL`,
+  `LINKS_JSON` (the app's help/support/privacy links; defaults to JEFA's).
   `JEFA_ROOT` (env var) moves `/opt/jefa` elsewhere. The script creates `/opt/jefa`,
   `/opt/jefa/agencies` and `/opt/jefa/archive` with mode 0700.
 - The main `/etc/caddy/Caddyfile` must contain, at the top level, the line
