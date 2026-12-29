@@ -49,3 +49,23 @@ export const AttentionListOutputSchema = z.object({
   spaceCount: z.number().int().nonnegative(),
 });
 export type AttentionListOutput = z.infer<typeof AttentionListOutputSchema>;
+
+/** One of the member's own remote connectors that the deployment wants signed in before the app opens. */
+const SignInConnectorSchema = z.object({
+  serverId: Id,
+  /** A Space the member may sign in to the server from; the grant then serves every Space it is in. */
+  spaceId: Id,
+  name: z.string(),
+  endpoint: z.string(),
+});
+export type SignInConnector = z.infer<typeof SignInConnectorSchema>;
+
+export const SignInConnectorsOutputSchema = z.object({
+  /** Whether the deployment names any origin to connect at sign-in; false means never wait. */
+  configured: z.boolean(),
+  /** Connectors at those origins without a working grant, one per server. */
+  connectors: z.array(SignInConnectorSchema),
+  /** A configured origin has no connector yet: enrollment is still installing it, so a caller may wait. */
+  pending: z.boolean(),
+});
+export type SignInConnectorsOutput = z.infer<typeof SignInConnectorsOutputSchema>;

@@ -58,6 +58,7 @@ import {
   requestRefresh,
   StoredMcpOAuthProvider,
 } from "./mcp-oauth-provider.js";
+import { revokeReplacedGrant } from "./mcp-oauth-revoke.js";
 
 export {
   accessTokenExpiresAt,
@@ -540,6 +541,9 @@ export class McpOAuthBroker {
     });
     if (!current) throw new McpOAuthRefusedError(SESSION_INVALID);
     const stored = await this.loadMaterial(current, input);
+    // The grant this sign-in is about to replace. Issuers that rotate refresh tokens keep it
+    // live until it expires, so it is revoked once the new one is stored.
+    const replaced = stored.material.oauth?.tokens?.refresh_token;
     pending.provider.adoptClientBinding(stored.material.oauthClient);
     pending.provider.prepareForCompletion(
       shouldDeferPreGrantOnComplete(stored.material, pending.provider.sessionClientInformation),
@@ -573,6 +577,28 @@ export class McpOAuthBroker {
       await networkFetch.close();
     }
     const tokens = await pending.provider.tokens();
+    if (replaced && tokens?.refresh_token && tokens.refresh_token !== replaced) {
+      const network = oauthFetch(
+        pending.endpoint,
+        this.network,
+        {},
+        this.allowPrivateEndpoint,
+        this.defaultClientSecrets(),
+      );
+      try {
+        await revokeReplacedGrant(
+          {
+            serverId: pending.serverId,
+            refreshToken: replaced,
+            discovery: pending.provider.discoveryState(),
+            client: this.clientForRevocation(pending.provider),
+          },
+          network.fetch,
+        );
+      } finally {
+        await network.close();
+      }
+    }
     // A disconnect raised the stored generation after this sign-in began, so its tokens
     // cannot connect the server; reject the completion instead of reporting it, however
     // the exchange itself went. So is an endpoint edit since. The revision is bumped under
@@ -602,6 +628,15 @@ export class McpOAuthBroker {
       },
     );
     return { serverId: pending.serverId, revision, botId: pending.botId, card: pending.card };
+  }
+
+  /** The client the sign-in ran as; a binding check failing here only skips the revocation. */
+  private clientForRevocation(provider: StoredMcpOAuthProvider) {
+    try {
+      return provider.clientInformation();
+    } catch {
+      return undefined;
+    }
   }
 
   private async sweepExpiredPending(): Promise<void> {

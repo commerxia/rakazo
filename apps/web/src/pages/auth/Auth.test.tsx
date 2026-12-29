@@ -345,8 +345,12 @@ it("starts the only provider once, and waits for a click on the next visit", asy
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(ssoOnly);
   await render("in", "/sign-in?next=%2Finvite%2Fabc");
   expect(authClient.signIn.social).toHaveBeenCalledOnce();
+  // JEFA fork: an SSO sign-in lands on the connect page, which goes on to where it was going.
   expect(authClient.signIn.social).toHaveBeenCalledWith(
-    expect.objectContaining({ provider: "oidc", callbackURL: "/invite/abc" }),
+    expect.objectContaining({
+      provider: "oidc",
+      callbackURL: "/sign-in/connect?next=%2Finvite%2Fabc",
+    }),
   );
   // Back from the provider lands here again and must not send the person straight back.
   await act(async () => root.unmount());
@@ -360,7 +364,10 @@ it("starts the only provider from sign-up, where a first visit lands", async () 
   vi.mocked(fetchAuthCapabilities).mockResolvedValue(ssoOnly);
   await render("up", "/sign-up");
   expect(authClient.signIn.social).toHaveBeenCalledWith(
-    expect.objectContaining({ provider: "oidc", newUserCallbackURL: "/onboarding" }),
+    expect.objectContaining({
+      provider: "oidc",
+      newUserCallbackURL: "/sign-in/connect?next=%2Fonboarding",
+    }),
   );
 });
 

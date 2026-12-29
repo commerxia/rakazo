@@ -25,6 +25,7 @@ import { PageLoading } from "./components/PageLoading";
 import { isAddingAccount } from "./lib/auth/account-switching";
 import { authClient } from "./lib/auth/auth";
 import { fetchAuthCapabilities } from "./lib/auth/auth-capabilities";
+import { CONNECT_ON_SIGN_IN_PATH } from "./lib/auth/connect-on-sign-in";
 import { hasSignedInBefore, rememberSignedIn } from "./lib/auth/returning-user";
 import {
   holdAnonymousGate,
@@ -97,6 +98,9 @@ const PageReviewHost = lazyComponent(() =>
 const AuthPage = lazyComponent(() => import("./pages/auth/Auth").then((module) => module.AuthPage));
 const McpConsentPage = lazyComponent(() =>
   import("./pages/auth/McpConsent").then((module) => module.default),
+);
+const ConnectOnSignInPage = lazyComponent(() =>
+  import("./pages/auth/ConnectOnSignIn").then((module) => module.ConnectOnSignInPage),
 );
 const PasswordResetPage = lazyComponent(() =>
   import("./pages/auth/Auth").then((module) => module.PasswordResetPage),
@@ -310,6 +314,20 @@ function SessionApp() {
                   }
                 />
               ))}
+              <Route
+                path={CONNECT_ON_SIGN_IN_PATH}
+                element={
+                  // JEFA fork: an SSO sign-in lands here and may sign in to a connector first.
+                  user ? (
+                    <ConnectOnSignInPage />
+                  ) : (
+                    <Navigate
+                      to={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`}
+                      replace
+                    />
+                  )
+                }
+              />
               <Route
                 path="/forgot-password"
                 element={
